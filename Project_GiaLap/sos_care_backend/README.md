@@ -1,3 +1,6 @@
+> ⚠️ **BẢN CŨ — KHÔNG CÒN ĐƯỢC DÙNG.** Backend đang chạy là [`../sos_care_backend_v2`](../sos_care_backend_v2) (PostgreSQL, đóng gói Docker). Thư mục này giữ lại để tham khảo logic cũ và làm nguồn cho script chuyển dữ liệu `npm run import:mysql` của v2.
+> `dockerfile` / `docker-compose.yml` trong thư mục này (bản MySQL) **không chạy được**: container thoát ngay vì thiếu `JWT_SECRET` (`.dockerignore` loại `.env`, compose không khai báo), compose truyền `DB_PASSWORD` trong khi code đọc `DB_PASS`, và không chạy migration. Không sửa vì đã có bản v2 thay thế.
+
 > **SOS Care Backend** — Node.js + Express + MySQL + Sequelize backend cho hệ thống SOS Care, nhận dữ liệu từ SOS Device Simulator và phát realtime cảnh báo qua Socket.IO.
 
 ## Tính năng chính

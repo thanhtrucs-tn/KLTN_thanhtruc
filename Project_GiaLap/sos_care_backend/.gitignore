@@ -43,3 +43,10 @@ dist/
 
 # Uploaded user files
 public/uploads/
+
+
+# Bí mật và dữ liệu cục bộ
+.env
+.env.*
+!.env.example
+mysql_data_backup_*/
