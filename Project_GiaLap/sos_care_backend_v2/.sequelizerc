@@ -1,0 +1,9 @@
+// Chỉ cho sequelize-cli biết các file nằm ở đâu.
+const path = require('path');
+
+module.exports = {
+  config: path.resolve('src', 'config', 'dbConfig.js'),
+  'models-path': path.resolve('src', 'models'),
+  'migrations-path': path.resolve('migrations'),
+  'seeders-path': path.resolve('seeders'),
+};
