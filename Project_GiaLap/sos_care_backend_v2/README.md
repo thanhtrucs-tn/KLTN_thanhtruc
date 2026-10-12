@@ -13,7 +13,7 @@ Backend cho hệ thống SOS Care, viết lại từ backend cũ `sos_care_backe
 Cần cài Docker Desktop và mở nó lên trước.
 
 ```bash
-cp .env.example .env.dev      # lần đầu: điền DB_PASSWORD và JWT_SECRET (xem hướng dẫn trong file)
+# lần đầu: tạo file .env.dev, khai báo các biến ở mục "Biến môi trường" bên dưới
 npm install                   # lần đầu, chỉ để chạy được các lệnh npm run bên dưới
 npm run docker:up             # build + chạy backend và PostgreSQL, tự tạo bảng, đợi đến khi healthy
 ```
@@ -45,14 +45,14 @@ npm run db:migrate
 npm run dev
 ```
 
-Hai file môi trường, đều nằm trong `.gitignore` (chỉ `.env.example` được commit):
+Hai file môi trường, đều nằm trong `.gitignore` (không commit):
 
 | File | Khi nào được đọc |
 |---|---|
 | `.env.dev` | `npm run dev`, `npm run docker:*` |
-| `.env.prod` | khi biến hệ thống `NODE_ENV=production` |
+| `.env.production` | khi biến hệ thống `NODE_ENV=production` |
 
-Biến cần khai báo (xem `.env.example`):
+Biến cần khai báo:
 
 ```text
 PORT, NODE_ENV, CORS_ORIGIN
@@ -126,7 +126,7 @@ npm run test:e2e                                         # BASE_URL mặc địn
 
 ```text
 src/
-├── config/        Đọc .env.dev / .env.prod, cấu hình database
+├── config/        Đọc .env.dev / .env.production, cấu hình database
 ├── routes/        Khai báo URL → gọi hàm controller nào
 ├── controllers/   Nhận request, gọi model, trả response
 ├── models/        Định nghĩa bảng bằng Sequelize

@@ -14,5 +14,5 @@ const dbOptions = {
 
 module.exports = {
   development: dbOptions, // npm run db:migrate          → đọc .env.dev
-  production: dbOptions,  // NODE_ENV=production ...      → đọc .env.prod
+  production: dbOptions,  // NODE_ENV=production ...      → đọc .env.production
 };

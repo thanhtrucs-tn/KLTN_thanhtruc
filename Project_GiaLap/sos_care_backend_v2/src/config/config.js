@@ -1,9 +1,9 @@
 // Chọn file môi trường:
-//   NODE_ENV=production → .env.prod
+//   NODE_ENV=production → .env.production
 //   còn lại (npm run dev) → .env.dev
 // File này phải được require đầu tiên (server.js làm việc đó)
 // để các file khác dùng được biến môi trường.
-const envFile = process.env.NODE_ENV === 'production' ? '.env.prod' : '.env.dev';
+const envFile = process.env.NODE_ENV === 'production' ? '.env.production' : '.env.dev';
 require('dotenv').config({ path: envFile, quiet: true });
 
 // Biến bắt buộc phải có trong file môi trường. Thiếu biến nào thì dừng server và báo tên biến đó.
