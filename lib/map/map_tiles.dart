@@ -18,7 +18,7 @@ class MapTiles {
   static const String mapTilerKey = String.fromEnvironment('MAPTILER_KEY');
   static bool get hasMapTilerKey => mapTilerKey.isNotEmpty;
 
-  static const String _userAgent = 'com.example.flutter_application_1';
+  static const String _userAgent = 'com.example.kltn_thanhtruc';
 
   /// Giữ lại tile của các mức zoom khác khi đang zoom/kéo, để không bị chớp
   /// trắng trong lúc chờ tile mới tải về.

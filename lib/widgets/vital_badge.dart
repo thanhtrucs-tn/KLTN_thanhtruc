@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../utils/app_icons.dart';
+import 'app_icon.dart';
 
 /// Badge hiển thị chỉ số sinh tồn dạng pill nhỏ.
 class VitalBadge extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final Color color;
   final String value;
   final bool isSmall;
@@ -26,7 +28,7 @@ class VitalBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: color, size: isSmall ? 16 : 20),
+          AppIcon(icon, color: color, size: isSmall ? 14 : 18),
           const SizedBox(width: 6),
           Flexible(
             child: Text(

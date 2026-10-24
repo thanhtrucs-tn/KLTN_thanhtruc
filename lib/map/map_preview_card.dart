@@ -5,6 +5,9 @@ import '../models/elderly_model.dart';
 import 'location_address_text.dart';
 import 'map_format.dart';
 import 'sos_map.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Bản xem trước bản đồ gọn trong một thẻ: chạm vào để mở bản đồ đầy đủ.
 ///
@@ -30,10 +33,10 @@ class MapPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final border = isDark ? Colors.white12 : const Color(0xFFE2E8F0);
-    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final surface = isDark ? AppColors.ink800 : Colors.white;
+    final border = isDark ? Colors.white12 : AppColors.ink200;
+    final textColor = isDark ? Colors.white : AppColors.ink800;
+    final muted = isDark ? AppColors.ink400 : AppColors.ink500;
 
     final point = incident ??
         (elderly.hasLocation ? LatLng(elderly.latitude, elderly.longitude) : null);
@@ -66,9 +69,9 @@ class MapPreviewCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(10),
-                  boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 3)],
+                  boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 3)],
                 ),
-                child: const Icon(Icons.open_in_full_rounded, size: 18, color: Color(0xFF1E293B)),
+                child: const AppIcon(AppIcons.expand, size: 18, color: AppColors.ink800),
               ),
             ),
             Positioned(

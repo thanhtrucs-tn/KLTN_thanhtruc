@@ -7,16 +7,16 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/health_metrics_panel.dart';
 import '../map/map_markers.dart';
 import '../map/map_preview_card.dart';
-import '../utils/theme.dart';
 import '../widgets/big_button.dart';
 import 'edit_relative_screen.dart';
 import 'ringing_device_screen.dart';
-import 'ambient_listen_screen.dart';
-import 'send_sms_screen.dart';
 import 'remote_sos_screen.dart';
 import 'map_view_screen.dart';
 import 'health_tracking_screen.dart';
 import 'emergency_contacts_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình chi tiết người cao tuổi với thông tin, sức khỏe, bản đồ và thao tác.
 class ElderlyDetailScreen extends StatefulWidget {
@@ -29,8 +29,6 @@ class ElderlyDetailScreen extends StatefulWidget {
 
 class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
   void _openRingingDevice(ElderlyModel e) => _push(RingingDeviceScreen(elderly: e));
-  void _openAmbientListen(ElderlyModel e) => _push(AmbientListenScreen(elderly: e));
-  void _openSendSms(ElderlyModel e) => _push(SendSmsScreen(elderly: e));
   void _openRemoteSos(ElderlyModel e) => _push(RemoteSosScreen(elderly: e));
   void _openMap(ElderlyModel e) => _push(MapViewScreen(elderly: e));
   void _openHealth(ElderlyModel e) => _push(HealthTrackingScreen(elderlyId: e.id));
@@ -42,7 +40,7 @@ class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Row(children: [Icon(Icons.phone, color: Colors.green), SizedBox(width: 8), Expanded(child: Text('Cuộc gọi SOS Care', overflow: TextOverflow.ellipsis))]),
+        title: const Row(children: [AppIcon(AppIcons.phone, color: AppColors.primaryDeep), SizedBox(width: 8), Expanded(child: Text('Cuộc gọi SOS Care', overflow: TextOverflow.ellipsis))]),
         content: Text('Hệ thống đang kết nối cuộc gọi thoại khẩn cấp tới số:\n$phone'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng'))],
       ),
@@ -62,7 +60,13 @@ class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
     return AnimatedBuilder(
       animation: state,
       builder: (context, child) {
-        final elderly = state.relatives.firstWhere((e) => e.id == widget.elderlyId);
+        final elderly = state.relatives.where((e) => e.id == widget.elderlyId).firstOrNull;
+        if (elderly == null) {
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('Không tìm thấy người thân')),
+          );
+        }
         final isDark = Theme.of(context).brightness == Brightness.dark;
 
         return Scaffold(
@@ -71,7 +75,7 @@ class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
             showBackButton: true,
             actions: [
               IconButton(
-                icon: const Icon(Icons.edit_outlined),
+                icon: const AppIcon(AppIcons.edit),
                 tooltip: Localization.translate('editInfo'),
                 onPressed: () => EditRelativeScreen.open(context, elderly.id),
               ),
@@ -96,12 +100,10 @@ class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
                 const SizedBox(height: 16),
                 _QuickActions(
                   onCall: () => _makeCall(elderly.emergencyContacts.first),
-                  onListen: () => _openAmbientListen(elderly),
                   onRing: () => _openRingingDevice(elderly),
-                  onSms: () => _openSendSms(elderly),
                 ),
                 const SizedBox(height: 20),
-                HealthMetricsPanel(elderly: elderly),
+                HealthMetricsPanel(elderly: elderly, onTap: () => _openHealth(elderly)),
                 const SizedBox(height: 20),
                 
                 // Thẻ xem lịch sử sức khỏe to rõ cho người lớn tuổi
@@ -109,17 +111,17 @@ class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
                   elevation: 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+                    side: BorderSide(color: isDark ? AppColors.ink800 : AppColors.ink200),
                   ),
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  color: isDark ? AppColors.ink800 : Colors.white,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: const Icon(Icons.monitor_heart, color: Colors.teal, size: 28),
+                    leading: AppIcon(AppIcons.health, color: AppColors.primaryText(isDark), size: 24),
                     title: const Text(
                       'Lịch sử sức khỏe',
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
-                    trailing: const Icon(Icons.chevron_right, size: 28),
+                    trailing: const AppIcon(AppIcons.chevronRight, size: 16),
                     onTap: () => _openHealth(elderly),
                   ),
                 ),
@@ -130,25 +132,25 @@ class _ElderlyDetailScreenState extends State<ElderlyDetailScreen> {
                   elevation: 1,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+                    side: BorderSide(color: isDark ? AppColors.ink800 : AppColors.ink200),
                   ),
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  color: isDark ? AppColors.ink800 : Colors.white,
                   child: ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                    leading: const Icon(Icons.contact_phone, color: Colors.green, size: 28),
+                    leading: AppIcon(AppIcons.contacts, color: AppColors.secondaryText(isDark), size: 24),
                     title: const Text(
                       'Danh bạ khẩn cấp',
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
-                    trailing: const Icon(Icons.chevron_right, size: 28),
+                    trailing: const AppIcon(AppIcons.chevronRight, size: 16),
                     onTap: () => _openContacts(elderly),
                   ),
                 ),
                 const SizedBox(height: 16),
                 BigButton(
                   label: 'BÁO ĐỘNG TỪ XA',
-                  icon: Icons.gpp_maybe,
-                  color: Colors.red.shade700,
+                  icon: AppIcons.sos,
+                  color: AppColors.danger,
                   height: 72,
                   iconSize: 32,
                   fontSize: 20,
@@ -173,7 +175,7 @@ class _Identity extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final color = MapStatus.color(elderly);
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final muted = isDark ? AppColors.ink400 : AppColors.ink500;
     return Row(
       children: [
         Container(
@@ -183,7 +185,6 @@ class _Identity extends StatelessWidget {
             avatarUrl: elderly.avatar,
             avatarLocalPath: elderly.avatarLocalPath,
             radius: 25,
-            backgroundColor: const Color(0xFFE6F2F0),
           ),
         ),
         const SizedBox(width: 14),
@@ -231,27 +232,21 @@ class _Identity extends StatelessWidget {
   }
 }
 
-/// 4 thao tác nhanh trên một hàng: biểu tượng trên, nhãn ngắn dưới.
+/// 2 thao tác nhanh trên một hàng: biểu tượng trên, nhãn ngắn dưới.
 class _QuickActions extends StatelessWidget {
   final VoidCallback onCall;
-  final VoidCallback onListen;
   final VoidCallback onRing;
-  final VoidCallback onSms;
 
   const _QuickActions({
     required this.onCall,
-    required this.onListen,
     required this.onRing,
-    required this.onSms,
   });
 
   @override
   Widget build(BuildContext context) {
     final items = [
-      (Icons.call_outlined, 'quickCall', onCall),
-      (Icons.headphones_outlined, 'quickListen', onListen),
-      (Icons.notifications_none_rounded, 'quickRing', onRing),
-      (Icons.chat_bubble_outline_rounded, 'quickSms', onSms),
+      (AppIcons.phone, 'quickCall', onCall),
+      (AppIcons.notifications, 'quickRing', onRing),
     ];
     return Row(
       children: [
@@ -265,7 +260,7 @@ class _QuickActions extends StatelessWidget {
 }
 
 class _QuickButton extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final String label;
   final VoidCallback onTap;
   const _QuickButton({required this.icon, required this.label, required this.onTap});
@@ -274,10 +269,10 @@ class _QuickButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return Material(
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: isDark ? Colors.white12 : const Color(0xFFE2E8F0)),
+        side: BorderSide(color: isDark ? Colors.white12 : AppColors.ink200),
       ),
       child: InkWell(
         onTap: onTap,
@@ -287,13 +282,13 @@ class _QuickButton extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 22, color: isDark ? AppTheme.secondaryTeal : AppTheme.primaryTeal),
+              AppIcon(icon, size: 20, color: AppColors.primaryText(isDark)),
               const SizedBox(height: 6),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: isDark ? Colors.white : const Color(0xFF1E293B)),
+                style: TextStyle(fontSize: 12, color: isDark ? Colors.white : AppColors.ink800),
               ),
             ],
           ),

@@ -95,7 +95,6 @@ class SosSimulatorRepositoryImpl implements SosSimulatorRepository {
     required DateTime timestamp,
     required int batteryPercent,
     required bool isOnline,
-    required int heartRateBpm,
   }) {
     return _dataSource.updateStatus(
       deviceId: deviceId,
@@ -103,7 +102,6 @@ class SosSimulatorRepositoryImpl implements SosSimulatorRepository {
       timestamp: timestamp,
       batteryPercent: batteryPercent,
       isOnline: isOnline,
-      heartRateBpm: heartRateBpm,
     );
   }
 }

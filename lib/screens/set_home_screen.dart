@@ -10,7 +10,9 @@ import '../map/map_tiles.dart';
 import '../map/smooth_wheel_zoom.dart';
 import '../models/address_model.dart';
 import '../services/address_service.dart';
-import '../utils/theme.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Kết quả của màn ghim vị trí nhà.
 class HomeLocation {
@@ -233,10 +235,10 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final fieldBg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9);
+    final surface = isDark ? AppColors.ink800 : Colors.white;
+    final textColor = isDark ? Colors.white : AppColors.ink800;
+    final muted = isDark ? AppColors.ink400 : AppColors.ink500;
+    final fieldBg = isDark ? AppColors.ink900 : AppColors.ink100;
     final canSave = _zoom >= _minSaveZoom;
     final name = widget.relativeName;
 
@@ -255,7 +257,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                   Row(
                     children: [
                       IconButton(
-                        icon: const Icon(Icons.arrow_back),
+                        icon: const AppIcon(AppIcons.back),
                         tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                         onPressed: () => Navigator.of(context).pop(),
                       ),
@@ -284,7 +286,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                       decoration: InputDecoration(
                         hintText: MapFormat.tr('homeSearchHint'),
                         hintStyle: TextStyle(color: muted),
-                        prefixIcon: Icon(Icons.search, color: muted),
+                        prefixIcon: AppIcon(AppIcons.search, color: muted),
                         suffixIcon: _searching
                             ? const Padding(
                                 padding: EdgeInsets.all(14),
@@ -296,7 +298,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                               )
                             : (_search.text.isNotEmpty
                                 ? IconButton(
-                                    icon: Icon(Icons.close, color: muted),
+                                    icon: AppIcon(AppIcons.close, color: muted),
                                     onPressed: () {
                                       _search.clear();
                                       _onSearchChanged('');
@@ -332,7 +334,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                         initialZoom: _zoom,
                         minZoom: 3,
                         maxZoom: 19,
-                        backgroundColor: const Color(0xFFE8EAE4),
+                        backgroundColor: AppColors.ink100,
                         interactionOptions: const InteractionOptions(
                           flags: InteractiveFlag.all &
                               ~InteractiveFlag.rotate &
@@ -368,7 +370,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                       ),
                       child: Text(
                         MapTiles.attribution(),
-                        style: const TextStyle(fontSize: 9, color: Color(0xFF475569)),
+                        style: const TextStyle(fontSize: 9, color: AppColors.ink600),
                       ),
                     ),
                   ),
@@ -393,7 +395,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
               decoration: BoxDecoration(
                 color: surface,
                 boxShadow: const [
-                  BoxShadow(color: Color(0x1A000000), blurRadius: 16, offset: Offset(0, -4)),
+                  BoxShadow(color: AppColors.shadowSoft, blurRadius: 16, offset: Offset(0, -4)),
                 ],
               ),
               padding: EdgeInsets.fromLTRB(20, 18, 20, 16 + MediaQuery.of(context).padding.bottom),
@@ -418,7 +420,7 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                   const SizedBox(height: 4),
                   ValueListenableBuilder<LatLng>(
                     valueListenable: _centerText,
-                    builder: (_, c, __) => Text(
+                    builder: (_, c, _) => Text(
                       '${c.latitude.toStringAsFixed(6)}, ${c.longitude.toStringAsFixed(6)}',
                       style: TextStyle(
                         fontSize: 12,
@@ -433,7 +435,6 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                     child: FilledButton(
                       onPressed: canSave ? _save : null,
                       style: FilledButton.styleFrom(
-                        backgroundColor: AppTheme.primaryTeal,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                       ),
@@ -444,13 +445,13 @@ class _SetHomeScreenState extends State<SetHomeScreen> {
                     const SizedBox(height: 4),
                     TextButton.icon(
                       onPressed: () => _moveTo(widget.currentLocation!),
-                      icon: const Icon(Icons.my_location, size: 18),
+                      icon: const AppIcon(AppIcons.myLocation, size: 18),
                       label: Text(
                         MapFormat.tr('homeUseCurrent', {'name': name}),
                         textAlign: TextAlign.center,
                       ),
                       style: TextButton.styleFrom(
-                        foregroundColor: AppTheme.primaryTeal,
+                        foregroundColor: AppColors.primaryDeep,
                         minimumSize: const Size.fromHeight(44),
                         textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
@@ -484,16 +485,16 @@ class _CenterPin extends StatelessWidget {
                 height: 46,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppTheme.primaryTeal,
-                  boxShadow: [BoxShadow(color: Color(0x4D000000), blurRadius: 10, offset: Offset(0, 4))],
+                  color: AppColors.primary,
+                  boxShadow: [BoxShadow(color: AppColors.scrim, blurRadius: 10, offset: Offset(0, 4))],
                 ),
-                child: const Icon(Icons.home_rounded, color: Colors.white, size: 24),
+                child: const AppIcon(AppIcons.home, color: AppColors.onPrimary, size: 22),
               ),
               Container(
                 width: 3,
                 height: 18,
                 decoration: const BoxDecoration(
-                  color: AppTheme.primaryTeal,
+                  color: AppColors.primary,
                   borderRadius: BorderRadius.vertical(bottom: Radius.circular(2)),
                 ),
               ),
@@ -523,7 +524,7 @@ class _Hint extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       decoration: BoxDecoration(
-        color: const Color(0xFF1E293B),
+        color: AppColors.ink800,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
@@ -544,10 +545,10 @@ class _SearchResults extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+    final textColor = isDark ? Colors.white : AppColors.ink800;
+    final muted = isDark ? AppColors.ink400 : AppColors.ink500;
     return Material(
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       elevation: 6,
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(12)),
       clipBehavior: Clip.antiAlias,
@@ -562,11 +563,11 @@ class _SearchResults extends StatelessWidget {
                 padding: EdgeInsets.zero,
                 shrinkWrap: true,
                 itemCount: results.length,
-                separatorBuilder: (_, __) => Divider(height: 1, color: muted.withValues(alpha: 0.2)),
+                separatorBuilder: (_, _) => Divider(height: 1, color: muted.withValues(alpha: 0.2)),
                 itemBuilder: (_, i) {
                   final a = results[i];
                   return ListTile(
-                    leading: Icon(Icons.place_outlined, color: muted),
+                    leading: AppIcon(AppIcons.location, color: muted),
                     title: Text(
                       a.line,
                       maxLines: 1,

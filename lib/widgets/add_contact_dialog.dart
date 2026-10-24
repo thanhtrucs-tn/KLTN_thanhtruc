@@ -3,6 +3,9 @@ import 'package:flutter/services.dart';
 import '../models/emergency_contact_model.dart';
 import '../utils/app_state.dart';
 import '../utils/localization.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Dialog "Thêm liên hệ mới" cho 1 người cao tuổi.
 ///
@@ -48,7 +51,11 @@ class _AddContactDialogState extends State<AddContactDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final state = AppState();
-    final relative = state.relatives.firstWhere((e) => e.id == widget.elderlyId);
+    final relative = state.relatives.where((e) => e.id == widget.elderlyId).firstOrNull;
+    if (relative == null) {
+      Navigator.pop(context);
+      return;
+    }
     final newContact = EmergencyContactModel(
       name: _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' '),
       phone: _phoneController.text.trim(),
@@ -66,7 +73,7 @@ class _AddContactDialogState extends State<AddContactDialog> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Đã thêm liên hệ: ${newContact.name}'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.successDeep,
         ),
       );
     } catch (_) {
@@ -74,7 +81,7 @@ class _AddContactDialogState extends State<AddContactDialog> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text('Thêm liên hệ thất bại'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     }
@@ -96,7 +103,7 @@ class _AddContactDialogState extends State<AddContactDialog> {
                 maxLength: 30,
                 decoration: const InputDecoration(
                   labelText: 'Tên người liên hệ',
-                  prefixIcon: Icon(Icons.badge_outlined),
+                  prefixIcon: AppIcon(AppIcons.badge, size: 18),
                 ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
@@ -113,7 +120,7 @@ class _AddContactDialogState extends State<AddContactDialog> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   labelText: 'Số điện thoại',
-                  prefixIcon: Icon(Icons.phone_outlined),
+                  prefixIcon: AppIcon(AppIcons.phone, size: 18),
                 ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
@@ -132,7 +139,7 @@ class _AddContactDialogState extends State<AddContactDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Quan hệ (tùy chọn)',
                   hintText: 'VD: Con trai, Con gái, Bạn bè...',
-                  prefixIcon: Icon(Icons.people_outline),
+                  prefixIcon: AppIcon(AppIcons.contacts, size: 18),
                 ),
                 validator: (v) {
                   if (v == null || v.trim().isEmpty) return null; // optional
@@ -150,9 +157,8 @@ class _AddContactDialogState extends State<AddContactDialog> {
         ),
         ElevatedButton.icon(
           onPressed: _submit,
-          icon: const Icon(Icons.check, size: 18),
+          icon: const AppIcon(AppIcons.check, size: 18),
           label: Text(Localization.translate('save')),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
         ),
       ],
     );

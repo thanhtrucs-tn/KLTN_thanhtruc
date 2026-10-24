@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../utils/app_state.dart';
+import '../utils/app_colors.dart';
 import '../utils/localization.dart';
+import '../widgets/mascot_float.dart';
 import '../widgets/sos_app_header.dart';
-import '../widgets/add_relative_dialog.dart';
 import '../widgets/relative_reorderable_list.dart';
 import 'elderly_detail_screen.dart';
 import 'alert_detail_screen.dart';
@@ -73,11 +74,14 @@ class _HomeScreenState extends State<HomeScreen> {
             title: Localization.translate('appName'),
           ),
           floatingActionButton: FloatingActionButton(
-            heroTag: 'add-relative-fab',
-            backgroundColor: const Color(0xFFE53935),
-            foregroundColor: Colors.white,
-            onPressed: () => AddRelativeDialog.show(context),
-            child: const Icon(Icons.person_add_alt_1),
+            heroTag: 'ai-chat-fab',
+            tooltip: 'Trợ lý chăm sóc sức khỏe',
+            onPressed: () => Navigator.pushNamed(context, '/chat'),
+            backgroundColor: AppColors.primary,
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: const MascotFloat(asset: 'assets/mascot/mascot_head.png', height: 34, amplitude: 2.5, shadow: false, period: Duration(milliseconds: 2400)),
+            ),
           ),
           body: RelativeReorderableList(
             relatives: relatives,

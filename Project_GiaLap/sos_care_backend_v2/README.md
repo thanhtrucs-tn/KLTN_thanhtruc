@@ -59,6 +59,7 @@ PORT, NODE_ENV, CORS_ORIGIN
 DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
 JWT_SECRET, JWT_EXPIRES_IN
 DEVICE_TOKEN
+AI_API_KEY, AI_BASE_URL, AI_MODEL, AI_TIMEOUT_MS (chatbot, không bắt buộc; mặc định dùng Groq)
 ```
 
 `JWT_SECRET` bắt buộc, thiếu là server không chạy. Tạo bằng:
@@ -126,21 +127,30 @@ npm run test:e2e                                         # BASE_URL mặc địn
 
 ```text
 src/
-├── config/        Đọc .env.dev / .env.production, cấu hình database
-├── routes/        Khai báo URL → gọi hàm controller nào
-├── controllers/   Nhận request, gọi model, trả response
-├── models/        Định nghĩa bảng bằng Sequelize
-├── services/      Logic dùng chung cho nhiều controller (dữ liệu thiết bị)
-├── middleware/    Chạy trước controller: kiểm tra token, validate, upload, xử lý lỗi
-├── validations/   Joi schema mô tả dữ liệu hợp lệ
-├── sockets/       Socket.IO
-├── utils/         Hàm nhỏ dùng nhiều nơi (response, AppError, token)
-├── app.js         Tạo Express app, gắn middleware + routes
-└── server.js      Điểm khởi động: kết nối DB, mở cổng, gắn Socket.IO, tắt gọn khi nhận SIGTERM
-migrations/        Tạo bảng trong PostgreSQL
-scripts/           Script một lần (chuyển dữ liệu từ MySQL)
-seeders/           Dữ liệu mẫu (tùy chọn)
+├── config/          Đọc .env.dev / .env.production, cấu hình database
+├── modules/         Mỗi nghiệp vụ một thư mục, chứa đủ routes, controller, validation, model, service của nó
+│   ├── auth/        Đăng ký, đăng nhập, hồ sơ: authRoutes, authController, authValidation, authMiddleware (kiểm tra JWT), User
+│   ├── relative/    Người thân + liên hệ khẩn cấp: relativeRoutes, relativeController, relativeValidation, Relative, EmergencyContact
+│   ├── alert/       Cảnh báo: alertRoutes, alertController, alertValidation, Alert
+│   ├── device/      Dữ liệu thiết bị gửi lên: deviceRoutes, deviceController, deviceValidation, deviceAuthMiddleware,
+│   │                deviceDataService, Device, Location, DeviceStatus
+│   ├── chat/        Trợ lý AI: chatRoutes, chatController, chatValidation, aiService
+│   └── facility/    Cơ sở y tế gần đây: facilityService (chưa có route)
+├── models/index.js  Nạp model từ các module về một chỗ và khai báo quan hệ giữa các bảng
+├── middleware/      Middleware dùng chung: validate, upload, idParam, errorMiddleware
+├── sockets/         Socket.IO
+├── utils/           Hàm nhỏ dùng nhiều nơi (response, AppError, token)
+├── routes.js        Gắn route của từng module vào đường dẫn /api/...
+├── app.js           Tạo Express app, gắn middleware + routes
+└── server.js        Điểm khởi động: kết nối DB, mở cổng, gắn Socket.IO, tắt gọn khi nhận SIGTERM
+migrations/          Tạo bảng trong PostgreSQL
+scripts/             Script chạy tay (chuyển dữ liệu từ MySQL, thử facilityService)
+seeders/             Dữ liệu mẫu (tùy chọn)
+tests/               e2e.js (REST + Socket.IO), unit/ (facilityService)
 ```
+
+Quy ước trong một module: tên file camelCase theo module (`authController.js`, `authRoutes.js`), model PascalCase (`User.js`).
+Controller và model luôn lấy model qua `require('../../models')` để có sẵn quan hệ đã khai báo, không require thẳng file model.
 
 Một request đi qua:
 

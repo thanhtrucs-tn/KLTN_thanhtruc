@@ -24,12 +24,12 @@ class SocketIOService {
 
     _socket!.onConnect((_) {
       // ignore: avoid_print
-      print('✅ Simulator socket connected');
+      print('Simulator socket connected');
     });
 
     _socket!.onDisconnect((_) {
       // ignore: avoid_print
-      print('⚠️ Simulator socket disconnected');
+      print('Simulator socket disconnected');
     });
   }
 

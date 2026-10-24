@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/app_colors.dart';
 
 /// Card chứa một nhóm cài đặt với tiêu đề tùy chọn.
 class SettingsSectionCard extends StatelessWidget {
@@ -21,10 +22,10 @@ class SettingsSectionCard extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
               child: Text(
                 title!.toUpperCase(),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.bold,
-                  color: Color(0xFFE53935),
+                  color: AppColors.primaryText(Theme.of(context).brightness == Brightness.dark),
                   letterSpacing: 0.5,
                 ),
               ),

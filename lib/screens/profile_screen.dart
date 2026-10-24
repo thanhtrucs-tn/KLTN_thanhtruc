@@ -7,19 +7,20 @@ import '../widgets/avatar_picker.dart';
 import '../widgets/user_profile_dialogs.dart';
 import 'settings_screen.dart';
 import 'login_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
-/// Màu đơn sắc cho mọi biểu tượng trên màn Thông tin cá nhân (sáng hơn ở chế
-/// độ tối để vẫn nhìn rõ trên nền thẻ tối).
+/// Màu cho biểu tượng trên màn Thông tin cá nhân: teal (màu thông tin tài khoản),
+/// đậm trên nền sáng và sáng hơn trên nền tối để luôn đủ tương phản.
 Color _iconColorOf(BuildContext context) =>
-    Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF94A3B8)
-        : const Color(0xFF64748B);
+    AppColors.secondaryText(Theme.of(context).brightness == Brightness.dark);
 
 /// Màu chữ chính: gần đen ở chế độ sáng, trắng ở chế độ tối.
 Color _textColorOf(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
         ? Colors.white
-        : const Color(0xFF1E293B);
+        : AppColors.ink800;
 
 /// Màn hình Thông tin cá nhân của người giám sát.
 /// Mỗi mục (avatar / tên / email / SĐT) sửa riêng qua dialog single-field.
@@ -38,7 +39,7 @@ class ProfileScreen extends StatelessWidget {
   }
 
   Future<void> _onAvatarPicked(BuildContext context, AppState state, String path) async {
-    final ok = await state.updateUserAvatarLocalPath(path);
+    final ok = await state.updateUserAvatar(path);
     if (!context.mounted) return;
     showProfileUpdateResult(context, ok, successMessage: 'Đã cập nhật ảnh đại diện');
   }
@@ -91,9 +92,9 @@ class ProfileScreen extends StatelessWidget {
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+        side: BorderSide(color: isDark ? AppColors.ink800 : AppColors.ink200),
       ),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -126,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Icon(Icons.edit, size: 18, color: _iconColorOf(context)),
+                    AppIcon(AppIcons.edit, size: 18, color: _iconColorOf(context)),
                   ],
                 ),
               ),
@@ -136,7 +137,7 @@ class ProfileScreen extends StatelessWidget {
               profile.email,
               style: TextStyle(
                 fontSize: 14,
-                color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                color: isDark ? AppColors.ink400 : AppColors.ink500,
               ),
             ),
             const SizedBox(height: 8),
@@ -171,14 +172,14 @@ class ProfileScreen extends StatelessWidget {
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+        side: BorderSide(color: isDark ? AppColors.ink800 : AppColors.ink200),
       ),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       child: Column(
         children: [
           // Email — khóa đăng nhập, không sửa được
           _ReadOnlyInfoTile(
-            icon: Icons.email,
+            icon: AppIcons.email,
             color: _iconColorOf(context),
             label: 'Email',
             value: profile.email,
@@ -186,16 +187,16 @@ class ProfileScreen extends StatelessWidget {
           const Divider(height: 1),
           // SĐT — bấm để sửa SĐT (hiển thị kèm tên tài khoản để biết SĐT này của ai)
           _EditableInfoTile(
-            icon: Icons.phone,
+            icon: AppIcons.phone,
             color: _iconColorOf(context),
             label: 'Số điện thoại',
-            value: '${profile.name} • ${profile.phone}',
+            value: profile.phone.isEmpty ? '' : '${profile.name} • ${profile.phone}',
             onEdit: () => runEditPhone(context, state),
           ),
           const Divider(height: 1),
           // Dòng cố định — không cho sửa
           _ReadOnlyInfoTile(
-            icon: Icons.monitor_heart,
+            icon: AppIcons.health,
             color: _iconColorOf(context),
             label: 'Đang giám sát',
             value: '${state.relatives.length} người thân',
@@ -210,9 +211,9 @@ class ProfileScreen extends StatelessWidget {
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+        side: BorderSide(color: isDark ? AppColors.ink800 : AppColors.ink200),
       ),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       child: Column(
         children: [
           ListTile(
@@ -223,13 +224,13 @@ class ProfileScreen extends StatelessWidget {
                 color: _iconColorOf(context).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.settings, color: _iconColorOf(context), size: 22),
+              child: AppIcon(AppIcons.settings, color: _iconColorOf(context), size: 18),
             ),
             title: const Text(
               'Cài đặt',
               style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
             ),
-            trailing: const Icon(Icons.chevron_right),
+            trailing: const AppIcon(AppIcons.chevronRight, size: 16),
             onTap: () {
               Navigator.push(
                 context,
@@ -246,14 +247,14 @@ class ProfileScreen extends StatelessWidget {
                 color: _iconColorOf(context).withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Icon(Icons.logout, color: _iconColorOf(context), size: 22),
+              child: AppIcon(AppIcons.logout, color: _iconColorOf(context), size: 18),
             ),
             title: Text(
               Localization.translate('logout'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
-                color: Colors.red,
+                color: AppColors.dangerText(isDark),
               ),
             ),
             onTap: () => _logout(context),
@@ -266,7 +267,7 @@ class ProfileScreen extends StatelessWidget {
 
 /// Tile hiển thị 1 dòng thông tin có thể sửa: bấm vào → mở dialog sửa trường đó.
 class _EditableInfoTile extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final Color color;
   final String label;
   final String value;
@@ -291,7 +292,7 @@ class _EditableInfoTile extends StatelessWidget {
           color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, color: color, size: 22),
+        child: AppIcon(icon, color: color, size: 18),
       ),
       title: Text(
         label,
@@ -299,8 +300,8 @@ class _EditableInfoTile extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey.shade400
-              : Colors.grey.shade600,
+              ? AppColors.ink400
+              : AppColors.ink500,
         ),
       ),
       subtitle: Text(
@@ -313,14 +314,14 @@ class _EditableInfoTile extends StatelessWidget {
           color: _textColorOf(context),
         ),
       ),
-      trailing: Icon(Icons.edit, size: 18, color: _iconColorOf(context)),
+      trailing: AppIcon(AppIcons.edit, size: 18, color: _iconColorOf(context)),
     );
   }
 }
 
 /// Tile hiển thị 1 dòng thông tin cố định (không sửa được).
 class _ReadOnlyInfoTile extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final Color color;
   final String label;
   final String value;
@@ -342,7 +343,7 @@ class _ReadOnlyInfoTile extends StatelessWidget {
           color: color.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Icon(icon, color: color, size: 22),
+        child: AppIcon(icon, color: color, size: 18),
       ),
       title: Text(
         label,
@@ -350,8 +351,8 @@ class _ReadOnlyInfoTile extends StatelessWidget {
         style: TextStyle(
           fontSize: 13,
           color: Theme.of(context).brightness == Brightness.dark
-              ? Colors.grey.shade400
-              : Colors.grey.shade600,
+              ? AppColors.ink400
+              : AppColors.ink500,
         ),
       ),
       subtitle: Text(

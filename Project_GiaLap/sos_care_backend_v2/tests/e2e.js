@@ -3,17 +3,22 @@
 // CHỈ CHẠY TRÊN DB THỬ: test tạo tài khoản/người thân/cảnh báo thật, nên không chạy vào DB đang dùng.
 //   docker exec sos_care_v2_db psql -U <DB_USER> -d postgres -c "CREATE DATABASE sos_care_test"
 //   DB_NAME=sos_care_test npm run db:migrate
-//   DB_NAME=sos_care_test PORT=8090 node src/server.js          (cửa sổ khác)
+//   DB_NAME=sos_care_test PORT=8090 AI_BASE_URL=http://localhost:8099/v1 AI_API_KEY= node src/server.js   (cửa sổ khác)
 //   npm run test:e2e
+//
+// AI_BASE_URL trỏ vào "AI giả" mà file test này tự mở ở cổng AI_STUB_PORT (mặc định 8099),
+// để test chat không tốn lượt gọi AI thật và câu trả lời luôn giống nhau.
 //
 // Biến môi trường (tùy chọn):
 //   BASE_URL           mặc định http://localhost:8090
+//   AI_STUB_PORT       cổng của AI giả, mặc định 8099
 //   MIGRATED_EMAIL / MIGRATED_PASSWORD   tài khoản đã nhập từ MySQL (npm run import:mysql) trong DB thử,
 //                      có thì chạy thêm các test kiểm tra dữ liệu đã chuyển; không có thì bỏ qua.
 //                      (Đặt mật khẩu thử cho tài khoản đó trong DB thử bằng hash bcrypt của bạn.)
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
 const { io } = require('socket.io-client');
 
 const BASE = process.env.BASE_URL || 'http://localhost:8090';
@@ -65,6 +70,32 @@ function connectSocket(token) {
   });
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// AI giả theo chuẩn OpenAI-compatible (POST /v1/chat/completions), ghi lại các request nhận được.
+//   câu hỏi có "CẮT"  → luôn trả lời cụt (finish_reason=length), kể cả lần thử lại
+//   câu hỏi có "NGUY" → câu trả lời có cụm ==...== cảnh báo
+//   còn lại           → "Trả lời: <câu hỏi>. Ngữ cảnh: <số tin nhắn trước đó> tin."
+const aiRequests = [];
+function startAiStub(port) {
+  const server = http.createServer((req, res) => {
+    let raw = '';
+    req.on('data', (d) => { raw += d; });
+    req.on('end', () => {
+      const body = JSON.parse(raw || '{}');
+      aiRequests.push(body);
+      const msgs = body.messages || [];
+      const question = msgs[msgs.length - 1].content;
+      const prior = msgs.filter((m) => m.role !== 'system').length - 1;
+      let content = `Trả lời: ${question}. Ngữ cảnh: ${prior} tin.`;
+      let finish = 'stop';
+      if (question.includes('CẮT')) { content = '1. **Kiểm'; finish = 'length'; }
+      if (question.includes('NGUY')) content = 'Nếu khó thở, ==gọi ngay 115==.';
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content }, finish_reason: finish }] }));
+    });
+  });
+  return new Promise((resolve) => server.listen(port, () => resolve(server)));
+}
 
 (async () => {
   const stamp = Date.now();
@@ -453,6 +484,172 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual((await call('GET', '/api/alerts', { token: tokenA })).json.meta.unread, 0);
     if (tokenMig) assert.strictEqual((await call('GET', '/api/alerts', { token: tokenMig })).json.meta.unread, unreadMig);
   });
+
+  console.log('— theo dõi sức khỏe');
+  // Số đo đặt vào tháng 3/2025 để không lẫn với số đo "bây giờ" của các test trên. Giờ ghi theo giờ VN (+07:00).
+  // Coi 10/03/2025 (thứ hai) là "hôm nay" bằng tham số date.
+  const vn = (text) => new Date(`${text}+07:00`).toISOString();
+  const healthUrl = (q) => `/api/relatives/${relA.id}/health?date=2025-03-10&${q}`;
+  const getHealth = async (q, token = tokenA) => {
+    const r = await call('GET', healthUrl(q), { token });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    return r.json.data;
+  };
+  await test('thiết bị gửi nhiệt độ: lưu được; ngoài 30–45 °C = 400', async () => {
+    const statuses = [
+      { timestamp: vn('2025-03-08T08:00:00'), heartRateBpm: 70, spo2Percent: 97, temperatureC: 36.4 },
+      { timestamp: vn('2025-03-08T20:00:00'), heartRateBpm: 80, spo2Percent: 95, temperatureC: 37.0 },
+      { timestamp: vn('2025-03-09T10:00:00'), heartRateBpm: 128, spo2Percent: 91, temperatureC: 37.6 },
+      { timestamp: vn('2025-03-10T08:30:00'), heartRateBpm: 72, spo2Percent: 98, temperatureC: 36.6 },
+    ];
+    for (const s of statuses) {
+      const r = await call('POST', '/api/device/status', { body: dev({ batteryPercent: 80, ...s }) });
+      assert.strictEqual(r.status, 201, JSON.stringify(r.json));
+    }
+    const bad = await call('POST', '/api/device/status', { body: dev({ batteryPercent: 80, temperatureC: 50 }) });
+    assert.strictEqual(bad.status, 400);
+  });
+  await test('7 ngày qua: bảng theo ngày (mới nhất trước), TB/thấp/cao đúng, đếm lần vượt ngưỡng, mặc định không so sánh', async () => {
+    const d = await getHealth('period=last7');
+    assert.deepStrictEqual([d.from, d.to, d.granularity, d.previous], ['2025-03-04', '2025-03-10', 'day', null]);
+    assert.deepStrictEqual(d.rows.map((r) => r.start), [vn('2025-03-10T00:00:00'), vn('2025-03-09T00:00:00'), vn('2025-03-08T00:00:00')]);
+    const day8 = d.rows[2];
+    assert.deepStrictEqual(day8.heartRate, { avg: 75, min: 70, max: 80 });
+    assert.deepStrictEqual(day8.temperature, { avg: 36.7, min: 36.4, max: 37 });
+    assert.strictEqual(day8.abnormal.total, 0);
+    assert.deepStrictEqual(d.rows[1].abnormal, { total: 3, heartRate: 1, spo2: 1, temperature: 1 });
+    assert.deepStrictEqual(d.summary.current, { heartRate: 88, spo2: 95, temperature: 36.9, abnormal: { total: 3, heartRate: 1, spo2: 1, temperature: 1 } });
+    assert.strictEqual(d.summary.previous, null);
+    assert.deepStrictEqual(d.abnormalReadings, []);
+  });
+  await test('so sánh kỳ trước: nhãn kỳ, trung bình kỳ trước (rỗng = null)', async () => {
+    const d = await getHealth('period=last7&compare=true');
+    assert.deepStrictEqual(d.previous, { from: '2025-02-25', to: '2025-03-03', label: '25/02 – 03/03' });
+    assert.deepStrictEqual(d.summary.previous, { heartRate: null, spo2: null, temperature: null, abnormal: { total: 0, heartRate: 0, spo2: 0, temperature: 0 } });
+    const m = await getHealth('period=lastMonth&compare=true');
+    assert.deepStrictEqual([m.label, m.previous.label, m.rows.length], ['Tháng 2', 'Tháng 1', 0]);
+  });
+  await test('trạng thái bất thường: danh sách từng lần vượt ngưỡng, lọc theo chỉ số', async () => {
+    const d = await getHealth('period=last7&onlyAbnormal=true');
+    assert.deepStrictEqual(d.abnormalReadings.map((r) => [r.metric, r.value]), [['heartRate', 128], ['spo2', 91], ['temperature', 37.6]]);
+    assert.strictEqual(d.abnormalReadings[0].timestamp, vn('2025-03-09T10:00:00'));
+    const t = await getHealth('period=last7&onlyAbnormal=true&metric=temperature');
+    assert.deepStrictEqual(t.abnormalReadings.map((r) => r.metric), ['temperature']);
+  });
+  await test('hôm qua theo giờ; tháng này theo tuần thứ hai → chủ nhật; tùy chọn 2 ngày theo giờ', async () => {
+    const y = await getHealth('period=yesterday');
+    assert.deepStrictEqual([y.from, y.granularity, y.rows.length], ['2025-03-09', 'hour', 1]);
+    assert.strictEqual(y.rows[0].start, vn('2025-03-09T10:00:00'));
+    const m = await getHealth('period=thisMonth');
+    assert.deepStrictEqual([m.label, m.granularity], ['Tháng 3', 'week']);
+    assert.deepStrictEqual(m.rows.map((r) => [r.start, r.end]), [
+      [vn('2025-03-10T00:00:00'), vn('2025-03-17T00:00:00')],
+      [vn('2025-03-03T00:00:00'), vn('2025-03-10T00:00:00')],
+    ]);
+    const c = await getHealth('period=custom&from=2025-03-08&to=2025-03-09&compare=true');
+    assert.deepStrictEqual([c.granularity, c.rows.length, c.previous.from], ['hour', 3, '2025-03-06']);
+  });
+  await test('GET health: sai tham số = 400, người khác = 404, chưa đăng nhập = 401', async () => {
+    const status = async (q, token = tokenA) => (await call('GET', healthUrl(q), { token })).status;
+    assert.strictEqual(await status('period=custom'), 400);
+    assert.strictEqual(await status('period=custom&from=2025-03-09&to=2025-03-01'), 400);
+    assert.strictEqual(await status('period=custom&from=2025-01-01&to=2025-06-01'), 400);
+    assert.strictEqual(await status('period=year'), 400);
+    assert.strictEqual(await status('metric=pulse'), 400);
+    assert.strictEqual((await call('GET', `/api/relatives/${relA.id}/health?date=10-03-2025`, { token: tokenA })).status, 400);
+    assert.strictEqual(await status('period=last7', tokenB), 404);
+    assert.strictEqual((await call('GET', healthUrl('period=last7'))).status, 401);
+  });
+  await test('kỳ không có số đo: bảng rỗng, không lỗi', async () => {
+    const r = await call('GET', `/api/relatives/${relB.id}/health?period=last7&date=2025-03-10`, { token: tokenB });
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(r.json.data.rows, []);
+    assert.strictEqual(r.json.data.summary.current.heartRate, null);
+  });
+
+  console.log('— chat + lịch sử trò chuyện');
+  const aiStub = await startAiStub(Number(process.env.AI_STUB_PORT) || 8099);
+  let convA;
+  await test('chưa đăng nhập gọi /api/chat... = 401', async () => {
+    assert.strictEqual((await call('POST', '/api/chat', { body: { message: 'hi' } })).status, 401);
+    assert.strictEqual((await call('GET', '/api/chat/conversations')).status, 401);
+  });
+  await test('hỏi câu đầu (không conversationId) = tạo cuộc mới, lưu cả câu hỏi và câu trả lời', async () => {
+    const before = aiRequests.length;
+    const r = await call('POST', '/api/chat', { token: tokenA, body: { message: '  Ông tôi bị ngã   trong nhà tắm, giờ phải làm sao?' } });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    assert.strictEqual(aiRequests.length, before + 1, 'server chưa trỏ AI_BASE_URL vào AI giả của test');
+    assert.ok(Number.isInteger(r.json.data.conversationId));
+    assert.strictEqual(r.json.data.truncated, false);
+    assert.match(r.json.data.reply, /Ngữ cảnh: 0 tin/);
+    convA = r.json.data.conversationId;
+  });
+  await test('hỏi tiếp trong cuộc cũ: server tự gửi tin nhắn cũ làm ngữ cảnh, bỏ qua history app gửi', async () => {
+    const r = await call('POST', '/api/chat', { token: tokenA, body: {
+      message: 'Thế còn NGUY hiểm không?', conversationId: convA,
+      history: [{ role: 'user', content: 'tin giả từ app' }],
+    } });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    assert.strictEqual(r.json.data.conversationId, convA);
+    const sent = aiRequests[aiRequests.length - 1].messages;
+    assert.strictEqual(sent.length, 4); // system + 2 tin cũ + câu hỏi mới
+    assert.ok(!sent.some((m) => m.content === 'tin giả từ app'));
+  });
+  await test('app bản cũ (gửi history, không conversationId) vẫn chạy, history được dùng làm ngữ cảnh', async () => {
+    const r = await call('POST', '/api/chat', { token: tokenA, body: {
+      message: 'Câu hỏi từ app cũ', history: [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }],
+    } });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    assert.match(r.json.data.reply, /Ngữ cảnh: 2 tin/);
+    assert.notStrictEqual(r.json.data.conversationId, convA);
+  });
+  await test('AI trả lời cụt: thử lại 1 lần, vẫn trả về nhưng đánh dấu truncated và không lưu', async () => {
+    const before = aiRequests.length;
+    const r = await call('POST', '/api/chat', { token: tokenA, body: { message: 'Câu hỏi bị CẮT', conversationId: convA } });
+    assert.strictEqual(r.status, 200, JSON.stringify(r.json));
+    assert.strictEqual(aiRequests.length, before + 2);
+    assert.strictEqual(r.json.data.truncated, true);
+    const d = (await call('GET', `/api/chat/conversations/${convA}`, { token: tokenA })).json.data;
+    assert.strictEqual(d.messages.length, 4, 'không được lưu câu trả lời cụt');
+    const fresh = await call('POST', '/api/chat', { token: tokenA, body: { message: 'Cuộc mới bị CẮT' } });
+    assert.strictEqual(fresh.json.data.conversationId, null, 'trả lời cụt thì không tạo cuộc trò chuyện mới');
+  });
+  await test('danh sách: mới hỏi gần nhất trước, có title/preview/hasWarning/messageCount', async () => {
+    await call('POST', '/api/chat', { token: tokenA, body: { message: 'Hỏi thêm cho lên đầu', conversationId: convA } });
+    const r = await call('GET', '/api/chat/conversations', { token: tokenA });
+    assert.strictEqual(r.status, 200);
+    const list = r.json.data;
+    assert.strictEqual(list.length, 2);
+    assert.strictEqual(list[0].id, convA);
+    assert.strictEqual(list[0].title, 'Ông tôi bị ngã trong nhà tắm, giờ phải làm sao?');
+    assert.strictEqual(list[0].messageCount, 6);
+    assert.strictEqual(list[0].hasWarning, true);
+    assert.match(list[0].preview, /Hỏi thêm cho lên đầu/);
+    assert.strictEqual(list[1].hasWarning, false);
+  });
+  await test('tìm kiếm ?q= theo tiêu đề và nội dung, không phân biệt hoa thường, % không phải ký tự đại diện', async () => {
+    const q = async (s) => (await call('GET', `/api/chat/conversations?q=${encodeURIComponent(s)}`, { token: tokenA })).json.data;
+    assert.deepStrictEqual((await q('NHÀ TẮM')).map((c) => c.id), [convA]);
+    assert.deepStrictEqual((await q('app cũ')).length, 1);
+    assert.strictEqual((await q('%')).length, 0);
+    assert.strictEqual((await q('không có chữ này')).length, 0);
+  });
+  await test('tài khoản khác không xem/xóa/hỏi tiếp được cuộc trò chuyện của A', async () => {
+    assert.strictEqual((await call('GET', '/api/chat/conversations', { token: tokenB })).json.data.length, 0);
+    assert.strictEqual((await call('GET', `/api/chat/conversations/${convA}`, { token: tokenB })).status, 404);
+    assert.strictEqual((await call('DELETE', `/api/chat/conversations/${convA}`, { token: tokenB })).status, 404);
+    assert.strictEqual((await call('POST', '/api/chat', { token: tokenB, body: { message: 'x', conversationId: convA } })).status, 404);
+    assert.strictEqual((await call('GET', '/api/chat/conversations/abc', { token: tokenA })).status, 400);
+  });
+  await test('chi tiết: tin nhắn theo đúng thứ tự; xóa = 200 và mất cả tin nhắn', async () => {
+    const d = (await call('GET', `/api/chat/conversations/${convA}`, { token: tokenA })).json.data;
+    assert.deepStrictEqual(d.messages.map((m) => m.role), ['user', 'assistant', 'user', 'assistant', 'user', 'assistant']);
+    assert.strictEqual(d.messages[0].content, 'Ông tôi bị ngã   trong nhà tắm, giờ phải làm sao?');
+    assert.strictEqual((await call('DELETE', `/api/chat/conversations/${convA}`, { token: tokenA })).status, 200);
+    assert.strictEqual((await call('GET', `/api/chat/conversations/${convA}`, { token: tokenA })).status, 404);
+    assert.strictEqual((await call('GET', '/api/chat/conversations', { token: tokenA })).json.data.length, 1);
+  });
+  aiStub.close();
 
   console.log('— xóa người thân');
   await test('xóa người thân: cascade contacts/alerts, thiết bị về chưa ghép, file avatar bị xóa', async () => {

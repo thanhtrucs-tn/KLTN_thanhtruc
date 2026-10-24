@@ -14,14 +14,17 @@ const app = express();
 // Chỉ ghi đường dẫn, không ghi query string (tránh lộ ?token=... của Socket.IO vào log)
 morgan.token('path', (req) => req.originalUrl.split('?')[0]);
 
+const corsMiddleware = cors({
+  origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(','),
+});
+
 // Ảnh avatar đã upload: GET /uploads/avatars/<tên file>
 // Đặt trước helmet để helmet không chặn app tải ảnh.
-app.use('/uploads', express.static(path.join(__dirname, '..', 'public', 'uploads')));
+// Có CORS để bản web (Chrome) tải được ảnh; app điện thoại không cần nhưng vẫn không sao.
+app.use('/uploads', corsMiddleware, express.static(path.join(__dirname, '..', 'public', 'uploads')));
 
 app.use(helmet());                                   // thêm các header bảo mật cơ bản
-app.use(cors({
-  origin: config.corsOrigin === '*' ? true : config.corsOrigin.split(','),
-}));
+app.use(corsMiddleware);
 app.use(express.json());                             // đọc body JSON vào req.body
 app.use(morgan(':method :path :status :response-time ms')); // in mỗi request ra console: GET /health 200 3 ms
 

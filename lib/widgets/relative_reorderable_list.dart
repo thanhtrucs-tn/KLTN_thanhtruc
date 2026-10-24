@@ -8,6 +8,9 @@ import '../widgets/add_relative_dialog.dart';
 import '../widgets/elderly_list_card.dart';
 import '../widgets/home_user_header.dart';
 import '../widgets/sos_latest_alert_banner.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Danh sách người thân có hỗ trợ kéo thả sắp xếp lại thứ tự.
 ///
@@ -126,16 +129,36 @@ class RelativeReorderableList extends StatelessWidget {
   }
 
   Widget _buildSectionHeader(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Padding(
-      padding: const EdgeInsets.only(left: 4, bottom: 12),
-      child: Text(
-        Localization.translate('relativeList').toUpperCase(),
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.bold,
-          color: Color(0xFF64748B),
-          letterSpacing: 0.8,
-        ),
+      padding: const EdgeInsets.only(left: 4, bottom: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              Localization.translate('relativeList').toUpperCase(),
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: AppColors.ink500,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+          TextButton.icon(
+            onPressed: () => AddRelativeDialog.show(context),
+            icon: AppIcon(AppIcons.userAdd, size: 16, color: AppColors.primaryText(isDark)),
+            label: Text(
+              Localization.translate('add'),
+              style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primaryText(isDark)),
+            ),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 36),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -149,10 +172,10 @@ class RelativeReorderableList extends StatelessWidget {
           const HomeUserHeader(),
           const SizedBox(height: 48),
           Center(
-            child: Icon(
-              Icons.people_outline,
+            child: AppIcon(
+              AppIcons.contacts,
               size: 80,
-              color: Colors.grey.shade400,
+              color: AppColors.ink400,
             ),
           ),
           const SizedBox(height: 24),
@@ -162,7 +185,7 @@ class RelativeReorderableList extends StatelessWidget {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: Colors.grey.shade600,
+              color: AppColors.ink500,
             ),
           ),
           const SizedBox(height: 8),
@@ -171,17 +194,15 @@ class RelativeReorderableList extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              color: Colors.grey.shade500,
+              color: AppColors.ink500,
             ),
           ),
           const SizedBox(height: 32),
           ElevatedButton.icon(
             onPressed: () => AddRelativeDialog.show(context),
-            icon: const Icon(Icons.person_add_alt_1),
+            icon: const AppIcon(AppIcons.userAdd),
             label: Text(Localization.translate('addFirstRelative')),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFE53935),
-              foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),

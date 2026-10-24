@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/constants/app_constants.dart';
 import 'features/sos_simulator/presentation/screens/home_screen.dart';
 
 void main() {
+  // Mở kênh để foreground service (isolate nền) gửi kết quả SOS về màn hình.
+  FlutterForegroundTask.initCommunicationPort();
   runApp(const ProviderScope(child: SosDeviceSimulatorApp()));
 }
 

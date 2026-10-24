@@ -31,19 +31,19 @@ class DioClient {
       InterceptorsWrapper(
         onRequest: (options, handler) {
           // ignore: avoid_print
-          print('➡️ REQUEST: ${options.method} ${options.path}');
+          print('REQUEST: ${options.method} ${options.path}');
           // ignore: avoid_print
           print('Payload: ${options.data}');
           return handler.next(options);
         },
         onResponse: (response, handler) {
           // ignore: avoid_print
-          print('✅ RESPONSE: ${response.statusCode} ${response.data}');
+          print('RESPONSE: ${response.statusCode} ${response.data}');
           return handler.next(response);
         },
         onError: (error, handler) {
           // ignore: avoid_print
-          print('❌ ERROR: ${error.type} ${error.message}');
+          print('ERROR: ${error.type} ${error.message}');
           return handler.next(error);
         },
       ),

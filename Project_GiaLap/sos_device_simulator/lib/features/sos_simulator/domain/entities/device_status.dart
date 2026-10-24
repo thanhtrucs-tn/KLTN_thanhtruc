@@ -6,7 +6,6 @@ class DeviceStatus {
   final String elderlyId;
   final bool isOnline;
   final int batteryPercent;
-  final int heartRateBpm;
   final double latitude;
   final double longitude;
   final DateTime lastUpdatedAt;
@@ -17,7 +16,6 @@ class DeviceStatus {
     required this.elderlyId,
     this.isOnline = true,
     this.batteryPercent = 100,
-    this.heartRateBpm = 72,
     this.latitude = 10.762622,
     this.longitude = 106.660172,
     required this.lastUpdatedAt,
@@ -29,7 +27,6 @@ class DeviceStatus {
     String? elderlyId,
     bool? isOnline,
     int? batteryPercent,
-    int? heartRateBpm,
     double? latitude,
     double? longitude,
     DateTime? lastUpdatedAt,
@@ -40,7 +37,6 @@ class DeviceStatus {
       elderlyId: elderlyId ?? this.elderlyId,
       isOnline: isOnline ?? this.isOnline,
       batteryPercent: batteryPercent ?? this.batteryPercent,
-      heartRateBpm: heartRateBpm ?? this.heartRateBpm,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       lastUpdatedAt: lastUpdatedAt ?? this.lastUpdatedAt,

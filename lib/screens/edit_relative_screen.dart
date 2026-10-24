@@ -10,10 +10,10 @@ import '../utils/localization.dart';
 import '../widgets/avatar_picker.dart';
 import '../widgets/sos_app_header.dart';
 import 'set_home_screen.dart';
-
-/// Màu nhấn cho nút, biểu tượng và số điện thoại trên màn này: teal chủ đạo
-/// của app (cùng màu nút "Lưu vị trí nhà").
-const Color _kAccent = Color(0xFF0F766E);
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_avatar.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình chỉnh sửa thông tin người thân (profile + vùng an toàn + danh bạ).
 ///
@@ -40,7 +40,8 @@ class EditRelativeScreen extends StatefulWidget {
 
 class _EditRelativeScreenState extends State<EditRelativeScreen> {
   final _formKey = GlobalKey<FormState>();
-  late final ElderlyModel _relative;
+  // Không final: gán lại sau khi upload avatar để hiển thị ảnh mới.
+  late ElderlyModel _relative;
 
   late final TextEditingController _nameController;
   late final TextEditingController _ageController;
@@ -119,7 +120,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(error ?? Localization.translate('avatarUpdated')),
-        backgroundColor: error != null ? Colors.red : Colors.green,
+        backgroundColor: error != null ? AppColors.danger : AppColors.successDeep,
       ),
     );
   }
@@ -158,12 +159,11 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            style: TextButton.styleFrom(foregroundColor: _kAccent),
             child: Text(Localization.translate('cancel')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Xóa', style: TextStyle(color: Colors.red)),
+            child: const Text('Xóa', style: TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -203,14 +203,18 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(Localization.translate('homeRequired')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
     }
 
     final state = AppState();
-    final base = state.relatives.firstWhere((e) => e.id == widget.elderlyId);
+    final base = state.relatives.where((e) => e.id == widget.elderlyId).firstOrNull;
+    if (base == null) {
+      Navigator.pop(context);
+      return;
+    }
     final name = _nameController.text.trim().replaceAll(RegExp(r'\s+'), ' ');
     final device = _deviceController.text.trim();
     final age = int.tryParse(_ageController.text.trim());
@@ -218,6 +222,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
     final updated = base.copyWith(
       name: name,
       age: age,
+      clearAge: age == null, // ô tuổi để trống = xóa tuổi
       address: _homeAddress,
       wearableDevice: device,
       safeZoneLat: _homeLat,
@@ -233,7 +238,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Đã lưu thông tin người thân: $name'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.successDeep,
         ),
       );
       Navigator.pop(context);
@@ -243,7 +248,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text('Lưu thất bại, vui lòng thử lại'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     }
@@ -252,17 +257,17 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cardColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
+    final cardColor = isDark ? AppColors.ink800 : Colors.white;
+    final textColor = isDark ? Colors.white : AppColors.ink800;
 
-    // Ô nhập đang chọn, con trỏ, nút mặc định cũng dùng màu nhấn.
+    // Con trỏ và tay nắm chọn chữ dùng màu nhấn của app (đủ tương phản trên nền sáng/tối).
+    final accent = AppColors.primaryText(isDark);
     final baseTheme = Theme.of(context);
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _kAccent),
         textSelectionTheme: baseTheme.textSelectionTheme.copyWith(
-          cursorColor: _kAccent,
-          selectionHandleColor: _kAccent,
+          cursorColor: accent,
+          selectionHandleColor: accent,
         ),
       ),
       child: Scaffold(
@@ -295,7 +300,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                     const SizedBox(height: 8),
                     Text(
                       Localization.translate('tapAvatarToPickFromGallery'),
-                      style: const TextStyle(fontSize: 13, color: Colors.grey),
+                      style: const TextStyle(fontSize: 13, color: AppColors.ink500),
                     ),
                   ],
                 ),
@@ -321,7 +326,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                       maxLength: 50,
                       decoration: const InputDecoration(
                         labelText: 'Tên người cao tuổi',
-                        prefixIcon: Icon(Icons.person_outline),
+                        prefixIcon: AppIcon(AppIcons.user, size: 18),
                       ),
                       validator: (v) {
                         final t = v?.trim() ?? '';
@@ -336,7 +341,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                       maxLength: 30,
                       decoration: const InputDecoration(
                         labelText: 'Mã/Tên thiết bị đeo',
-                        prefixIcon: Icon(Icons.watch_outlined),
+                        prefixIcon: AppIcon(AppIcons.wearable, size: 18),
                       ),
                       validator: (v) {
                         final t = v?.trim() ?? '';
@@ -356,7 +361,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                       maxLength: 3,
                       decoration: InputDecoration(
                         labelText: '${Localization.translate('age')} (tùy chọn)',
-                        prefixIcon: const Icon(Icons.cake_outlined),
+                        prefixIcon: const AppIcon(AppIcons.birthday, size: 18),
                       ),
                       validator: (v) {
                         final t = v?.trim() ?? '';
@@ -385,7 +390,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
                 child: Row(
                   children: [
-                    const Icon(Icons.home_outlined, color: _kAccent),
+                    AppIcon(AppIcons.home, color: accent),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -413,7 +418,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                               height: 1.4,
                               color: _hasHome
                                   ? textColor.withValues(alpha: 0.75)
-                                  : const Color(0xFFB91C1C),
+                                  : AppColors.dangerDeep,
                             ),
                           ),
                         ],
@@ -421,8 +426,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                     ),
                     TextButton(
                       onPressed: _saving ? null : _pickHome,
-                      style: TextButton.styleFrom(foregroundColor: _kAccent),
-                      child: Text(
+                                child: Text(
                         Localization.translate(_hasHome ? 'homeChange' : 'mapSetHomeNow'),
                       ),
                     ),
@@ -448,8 +452,8 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                       padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                       child: Row(
                         children: [
-                          const Icon(Icons.contact_phone,
-                              color: _kAccent, size: 20),
+                          AppIcon(AppIcons.contacts,
+                              color: accent, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
@@ -463,8 +467,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                           ),
                           TextButton.icon(
                             onPressed: _addContact,
-                            style: TextButton.styleFrom(foregroundColor: _kAccent),
-                            icon: const Icon(Icons.person_add, size: 18),
+                                            icon: const AppIcon(AppIcons.userAdd, size: 18),
                             label: Text(Localization.translate('addContactHint')),
                           ),
                         ],
@@ -478,8 +481,8 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: isDark
-                                ? Colors.grey.shade400
-                                : Colors.grey.shade600,
+                                ? AppColors.ink400
+                                : AppColors.ink500,
                           ),
                         ),
                       )
@@ -488,11 +491,7 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                         final c = EmergencyContactModel.fromStorageString(_contacts[i]);
                         return ListTile(
                           dense: true,
-                          leading: const CircleAvatar(
-                            radius: 18,
-                            backgroundColor: Color(0xFFE53935),
-                            child: Icon(Icons.person, color: Colors.white, size: 18),
-                          ),
+                          leading: const AppAvatar(radius: 18),
                           title: Text(
                             c.name,
                             style: const TextStyle(fontWeight: FontWeight.w600),
@@ -505,13 +504,13 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 20),
+                                icon: const AppIcon(AppIcons.edit, size: 20),
                                 tooltip: Localization.translate('editInfo'),
                                 onPressed: () => _editContact(i),
                               ),
                               IconButton(
-                                icon: const Icon(Icons.delete_outline,
-                                    color: Colors.red, size: 20),
+                                icon: const AppIcon(AppIcons.delete,
+                                    color: AppColors.danger, size: 20),
                                 tooltip: Localization.translate('deleteRelative'),
                                 onPressed: () => _removeContact(i),
                               ),
@@ -539,8 +538,6 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
               child: ElevatedButton.icon(
                 onPressed: _saving ? null : _save,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _kAccent,
-                  foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -551,10 +548,10 @@ class _EditRelativeScreenState extends State<EditRelativeScreen> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppColors.onPrimary,
                         ),
                       )
-                    : const Icon(Icons.save_outlined),
+                    : const AppIcon(AppIcons.save),
                 label: Text(
                   _saving ? 'Đang lưu...' : Localization.translate('save'),
                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
@@ -637,7 +634,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                 autofocus: true,
                 decoration: InputDecoration(
                   labelText: Localization.translate('contactName'),
-                  prefixIcon: const Icon(Icons.badge_outlined),
+                  prefixIcon: const AppIcon(AppIcons.badge, size: 18),
                 ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
@@ -654,7 +651,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 decoration: const InputDecoration(
                   labelText: 'Số điện thoại',
-                  prefixIcon: Icon(Icons.phone_outlined),
+                  prefixIcon: AppIcon(AppIcons.phone, size: 18),
                 ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
@@ -673,7 +670,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Quan hệ (tùy chọn)',
                   hintText: 'VD: Con trai, Con gái, Bạn bè...',
-                  prefixIcon: Icon(Icons.people_outline),
+                  prefixIcon: AppIcon(AppIcons.contacts, size: 18),
                 ),
               ),
             ],
@@ -683,17 +680,12 @@ class _ContactDialogState extends State<_ContactDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          style: TextButton.styleFrom(foregroundColor: _kAccent),
           child: Text(Localization.translate('cancel')),
         ),
         ElevatedButton.icon(
           onPressed: _submit,
-          icon: const Icon(Icons.check, size: 18),
+          icon: const AppIcon(AppIcons.check, size: 18),
           label: Text(Localization.translate('save')),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _kAccent,
-            foregroundColor: Colors.white,
-          ),
         ),
       ],
     );

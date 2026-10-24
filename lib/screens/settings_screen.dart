@@ -8,6 +8,9 @@ import '../widgets/profile_avatar.dart';
 import '../widgets/manage_relatives_section.dart';
 import 'login_screen.dart';
 import 'profile_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình Cài đặt & Quản lý Tài khoản (Gộp từ 2 màn cũ)
 class SettingsScreen extends StatefulWidget {
@@ -75,7 +78,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return ListTile(
       title: Text(_languageDisplayName(code)),
       trailing: isSelected
-          ? const Icon(Icons.check, color: Color(0xFFE53935))
+          ? AppIcon(AppIcons.check, size: 18, color: AppColors.primaryText(Theme.of(context).brightness == Brightness.dark))
           : null,
       onTap: () => Navigator.of(context).pop(code),
     );
@@ -107,11 +110,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     borderRadius: BorderRadius.circular(16),
                     side: BorderSide(
                       color: isDark
-                          ? Colors.grey.shade800
-                          : Colors.grey.shade200,
+                          ? AppColors.ink800
+                          : AppColors.ink200,
                     ),
                   ),
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                  color: isDark ? AppColors.ink800 : Colors.white,
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
                     onTap: () {
@@ -149,8 +152,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   style: TextStyle(
                                     fontSize: 14,
                                     color: isDark
-                                        ? Colors.grey.shade400
-                                        : Colors.grey.shade600,
+                                        ? AppColors.ink400
+                                        : AppColors.ink500,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -160,24 +163,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(
-                                      0xFFE53935,
-                                    ).withValues(alpha: 0.1),
+                                    color: isDark
+                                        ? AppColors.secondary.withValues(alpha: 0.2)
+                                        : AppColors.secondarySoft,
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Người giám sát',
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: Color(0xFFE53935),
+                                      color: AppColors.secondaryText(isDark),
                                     ),
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          const Icon(Icons.chevron_right, color: Colors.grey),
+                          const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.ink500),
                         ],
                       ),
                     ),
@@ -197,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Localization.translate('generalSettings'),
                   children: [
                     ListTile(
-                      leading: const Icon(Icons.person, color: Colors.blue),
+                      leading: AppIcon(AppIcons.user, size: 20, color: AppColors.secondaryText(isDark)),
                       title: Text(
                         Localization.translate('profile'),
                         style: const TextStyle(
@@ -205,7 +208,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: const AppIcon(AppIcons.chevronRight, size: 16),
                       onTap: () {
                         Navigator.push(
                           context,
@@ -231,10 +234,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             _languageDisplayName(settings.languageCode),
                             style: const TextStyle(
                               fontSize: 15,
-                              color: Colors.grey,
+                              color: AppColors.ink500,
                             ),
                           ),
-                          const Icon(Icons.chevron_right, color: Colors.grey),
+                          const SizedBox(width: 8),
+                          const AppIcon(AppIcons.chevronRight, size: 16, color: AppColors.ink500),
                         ],
                       ),
                       onTap: () => _showLanguagePicker(
@@ -311,7 +315,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       trailing: const Text(
                         '1.0.0',
                         style: TextStyle(
-                          color: Colors.grey,
+                          color: AppColors.ink500,
                           fontSize: 15,
                           fontWeight: FontWeight.bold,
                         ),
@@ -321,8 +325,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ListTile(
                       title: Text(
                         Localization.translate('logout'),
-                        style: const TextStyle(
-                          color: Colors.red,
+                        style: TextStyle(
+                          color: AppColors.dangerText(isDark),
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),

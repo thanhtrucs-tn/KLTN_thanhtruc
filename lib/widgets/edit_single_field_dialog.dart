@@ -84,8 +84,7 @@ class _EditSingleFieldDialogState extends State<EditSingleFieldDialog> {
         ),
         FilledButton(
           onPressed: _onSave,
-          style: FilledButton.styleFrom(backgroundColor: const Color(0xFFE53935)),
-          child: const Text('Lưu'),
+                    child: const Text('Lưu'),
         ),
       ],
     );

@@ -11,9 +11,11 @@ import '../models/alert_model.dart';
 import '../models/elderly_model.dart';
 import '../utils/app_state.dart';
 import '../utils/localization.dart';
-import '../utils/theme.dart';
 import 'ringing_device_screen.dart';
 import 'set_home_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn bản đồ đầy đủ của một người thân.
 ///
@@ -125,15 +127,15 @@ class _TopBar extends StatelessWidget {
 
   (String, Color, Color) _status() {
     if (elderly.isOffline) {
-      return (Localization.translate('statusOffline'), MapStatus.offline, const Color(0xFF475569));
+      return (Localization.translate('statusOffline'), MapStatus.offline, AppColors.ink600);
     }
     switch (elderly.status) {
       case 'critical':
-        return (Localization.translate('statusCriticalText'), AppTheme.statusCritical, const Color(0xFFB91C1C));
+        return (Localization.translate('statusCriticalText'), AppColors.danger, AppColors.dangerDeep);
       case 'warning':
-        return (Localization.translate('statusWarningText'), AppTheme.statusWarning, const Color(0xFFB45309));
+        return (Localization.translate('statusWarningText'), AppColors.warningStrong, AppColors.warningDeep);
       default:
-        return (Localization.translate('statusSafeText'), AppTheme.statusSafe, const Color(0xFF047857));
+        return (Localization.translate('statusSafeText'), AppColors.success, AppColors.successDeep);
     }
   }
 
@@ -143,7 +145,7 @@ class _TopBar extends StatelessWidget {
     return Row(
       children: [
         _CircleButton(
-          icon: Icons.arrow_back,
+          icon: AppIcons.back,
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
           onPressed: () => Navigator.of(context).maybePop(),
         ),
@@ -155,7 +157,7 @@ class _TopBar extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(22),
-              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 4, offset: Offset(0, 1))],
+              boxShadow: const [BoxShadow(color: AppColors.shadow, blurRadius: 4, offset: Offset(0, 1))],
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -165,7 +167,7 @@ class _TopBar extends StatelessWidget {
                     elderly.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink800),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -182,7 +184,7 @@ class _TopBar extends StatelessWidget {
 }
 
 class _CircleButton extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final String tooltip;
   final VoidCallback onPressed;
   const _CircleButton({required this.icon, required this.tooltip, required this.onPressed});
@@ -202,7 +204,7 @@ class _CircleButton extends StatelessWidget {
           child: SizedBox(
             width: 44,
             height: 44,
-            child: Icon(icon, size: 22, color: const Color(0xFF1E293B)),
+            child: AppIcon(icon, size: 18, color: AppColors.ink800),
           ),
         ),
       ),
@@ -222,12 +224,12 @@ class _SosBanner extends StatelessWidget {
       right: 0,
       top: 0,
       child: Container(
-        color: const Color(0xFFB91C1C),
+        color: AppColors.dangerDeep,
         padding: EdgeInsets.fromLTRB(4, MediaQuery.of(context).padding.top + 6, 16, 12),
         child: Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white),
+              icon: const AppIcon(AppIcons.back, color: Colors.white),
               tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               onPressed: () => Navigator.of(context).maybePop(),
             ),
@@ -246,7 +248,7 @@ class _SosBanner extends StatelessWidget {
                   MinuteTicker(
                     builder: (_) => Text(
                       '${MapFormat.tr('mapSosSubtitle', {'t': MapFormat.clock(alert.time)})} · ${MapFormat.ago(alert.time)}',
-                      style: const TextStyle(color: Color(0xFFFECACA), fontSize: 13),
+                      style: const TextStyle(color: AppColors.dangerSoft, fontSize: 13),
                     ),
                   ),
                 ],
@@ -287,7 +289,7 @@ class _InfoSheet extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.phone, color: Colors.green),
+            AppIcon(AppIcons.phone, color: AppColors.primaryDeep),
             SizedBox(width: 8),
             Expanded(child: Text('Cuộc gọi SOS Care', overflow: TextOverflow.ellipsis)),
           ],
@@ -327,7 +329,7 @@ class _InfoSheet extends StatelessWidget {
       messenger.showSnackBar(SnackBar(content: Text(MapFormat.tr('homeSaved'))));
     } catch (_) {
       messenger.showSnackBar(
-        SnackBar(content: Text(MapFormat.tr('homeSaveFailed')), backgroundColor: Colors.red),
+        SnackBar(content: Text(MapFormat.tr('homeSaveFailed')), backgroundColor: AppColors.danger),
       );
     }
   }
@@ -335,10 +337,10 @@ class _InfoSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final surface = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    final border = isDark ? Colors.white24 : const Color(0xFFCBD5E1);
+    final surface = isDark ? AppColors.ink800 : Colors.white;
+    final textColor = isDark ? Colors.white : AppColors.ink800;
+    final muted = isDark ? AppColors.ink400 : AppColors.ink500;
+    final border = isDark ? Colors.white24 : AppColors.ink300;
     final point = _point;
     final offline = elderly.isOffline && !_sos;
 
@@ -355,7 +357,7 @@ class _InfoSheet extends StatelessWidget {
       decoration: BoxDecoration(
         color: surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-        boxShadow: const [BoxShadow(color: Color(0x1F000000), blurRadius: 16, offset: Offset(0, -4))],
+        boxShadow: const [BoxShadow(color: AppColors.shadowSoft, blurRadius: 16, offset: Offset(0, -4))],
       ),
       padding: EdgeInsets.fromLTRB(20, 10, 20, 16 + MediaQuery.of(context).padding.bottom),
       child: Column(
@@ -376,7 +378,7 @@ class _InfoSheet extends StatelessWidget {
               fontSize: 12,
               fontWeight: FontWeight.w500,
               letterSpacing: 0.2,
-              color: _sos ? const Color(0xFFB91C1C) : muted,
+              color: _sos ? AppColors.dangerDeep : muted,
             ),
           ),
           const SizedBox(height: 4),
@@ -398,7 +400,7 @@ class _InfoSheet extends StatelessWidget {
                 runSpacing: 4,
                 children: [
                   _Meta(
-                    icon: Icons.schedule,
+                    icon: AppIcons.time,
                     color: muted,
                     text: offline
                         ? MapFormat.lastSeen(elderly.lastUpdated)
@@ -406,7 +408,7 @@ class _InfoSheet extends StatelessWidget {
                   ),
                   if (!_sos && elderly.accuracy != null && elderly.accuracy! > 0)
                     _Meta(
-                      icon: Icons.gps_fixed,
+                      icon: AppIcons.myLocation,
                       color: muted,
                       text: MapFormat.accuracy(elderly.accuracy!),
                     ),
@@ -419,18 +421,18 @@ class _InfoSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF0F172A) : const Color(0xFFF1F5F9),
+                color: isDark ? AppColors.ink900 : AppColors.ink100,
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.wifi_off_rounded, size: 18, color: muted),
+                  AppIcon(AppIcons.offline, size: 18, color: muted),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
                       MapFormat.tr('mapOfflineNote'),
-                      style: TextStyle(fontSize: 13, height: 1.45, color: isDark ? Colors.white70 : const Color(0xFF334155)),
+                      style: TextStyle(fontSize: 13, height: 1.45, color: isDark ? Colors.white70 : AppColors.ink700),
                     ),
                   ),
                 ],
@@ -449,10 +451,11 @@ class _InfoSheet extends StatelessWidget {
                   height: 48,
                   child: FilledButton.icon(
                     onPressed: () => _call(context),
-                    icon: const Icon(Icons.call, size: 18),
+                    icon: const AppIcon(AppIcons.phone, size: 18),
                     label: Text(MapFormat.tr('mapCall')),
                     style: FilledButton.styleFrom(
-                      backgroundColor: _sos ? const Color(0xFFB91C1C) : AppTheme.primaryTeal,
+                      backgroundColor: _sos ? AppColors.dangerDeep : AppColors.primary,
+                      foregroundColor: _sos ? Colors.white : AppColors.onPrimary,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
                     ),
@@ -478,7 +481,7 @@ class _InfoSheet extends StatelessWidget {
                         side: BorderSide(color: border),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: Icon(Icons.notifications_active_outlined, semanticLabel: MapFormat.tr('mapRing')),
+                      child: AppIcon(AppIcons.notifications, semanticLabel: MapFormat.tr('mapRing')),
                     ),
                   ),
                 ),
@@ -488,7 +491,7 @@ class _InfoSheet extends StatelessWidget {
                 height: 48,
                 child: OutlinedButton.icon(
                   onPressed: point == null ? null : () => _directions(context, point),
-                  icon: const Icon(Icons.directions_outlined, size: 18),
+                  icon: const AppIcon(AppIcons.directions, size: 18),
                   label: Text(MapFormat.tr(_sos ? 'mapDirectionsHere' : 'mapDirections')),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: textColor,
@@ -508,7 +511,7 @@ class _InfoSheet extends StatelessWidget {
 }
 
 class _Meta extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final String text;
   final Color color;
   const _Meta({required this.icon, required this.text, required this.color});
@@ -518,7 +521,7 @@ class _Meta extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: color),
+        AppIcon(icon, size: 12, color: color),
         const SizedBox(width: 5),
         Text(text, style: TextStyle(fontSize: 13, color: color)),
       ],
@@ -533,14 +536,14 @@ class _NoHomeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
-    final muted = isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
-    const tint = Color(0xFFE6F2F0);
+    final textColor = isDark ? Colors.white : AppColors.ink800;
+    final muted = isDark ? AppColors.ink400 : AppColors.ink500;
+    const tint = AppColors.secondarySoft;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFF99C9C2)),
+        border: Border.all(color: AppColors.secondary),
       ),
       child: Row(
         children: [
@@ -548,7 +551,7 @@ class _NoHomeRow extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(color: tint, borderRadius: BorderRadius.circular(10)),
-            child: const Icon(Icons.home_outlined, size: 20, color: AppTheme.primaryTeal),
+            child: const AppIcon(AppIcons.home, size: 20, color: AppColors.primaryDeep),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -571,7 +574,7 @@ class _NoHomeRow extends StatelessWidget {
             onPressed: onSetHome,
             style: TextButton.styleFrom(
               backgroundColor: tint,
-              foregroundColor: AppTheme.primaryTeal,
+              foregroundColor: AppColors.primaryDeep,
               minimumSize: const Size(0, 40),
               padding: const EdgeInsets.symmetric(horizontal: 14),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),

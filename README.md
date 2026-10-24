@@ -1,5 +1,8 @@
 # SOS Care — Hệ thống giám sát và chăm sóc người cao tuổi theo thời gian thực
 
+> **Cập nhật hạ tầng (10/2026):** backend hiện hành là `Project_GiaLap/sos_care_backend_v2` — **PostgreSQL 16 + Docker**, thay cho `sos_care_backend` dùng MySQL/XAMPP. Backend cũ đã được xoá khỏi thư mục dự án (12/10/2026); muốn xem lại mã cũ thì `git checkout backend-mysql-cu`. Dữ liệu cũ đã được chuyển sang PostgreSQL bằng `npm run import:mysql`. Hướng dẫn cài đặt/chạy (mục 11–14) đã cập nhật theo bản mới; các phần mô tả kiến trúc nội bộ (controllers → services → repositories, GeofenceService, 9 bảng MySQL...) ở các mục 7–9, 16–17 mô tả bản cũ. Chi tiết bản mới xem `Project_GiaLap/sos_care_backend_v2/README.md`.
+
+
 Hệ thống phân tán gồm ba thành phần phối hợp: ứng dụng Flutter dành cho người chăm sóc (con cái, bảo mẫu), backend Node.js/Express làm trung tâm dữ liệu và realtime, cùng trình giả lập thiết bị đeo SOS dành cho người cao tuổi phục vụ kiểm thử. Hệ thống giúp người thân theo dõi sức khỏe, vị trí và nhận cảnh báo tức thời (SOS, té ngã, nhịp tim bất thường, vượt vùng an toàn) của người cao tuổi, đồng thời cho phép tương tác từ xa.
 
 ---
@@ -39,19 +42,19 @@ SOS Care là một hệ thống phần mềm **ba khối (3-tier) phân tán** m
 
 | Thành phần | Công nghệ | Vai trò |
 |-----------|----------|---------|
-| `flutter_application_1` (thư mục gốc repo) | Flutter (>= 3.41), Dart (>= 3.12) | Ứng dụng chính cho người chăm sóc: tổng quan an toàn, cảnh báo realtime, bản đồ, chỉ số sức khỏe, hành động từ xa, quản lý người thân và liên hệ khẩn cấp |
-| `Project_GiaLap/sos_care_backend` | Node.js (>= 18), Express, MySQL 8, Sequelize 6, Socket.IO 4 | Backend REST API + realtime: xác thực JWT, nhận dữ liệu thiết bị, phát cảnh báo qua Socket.IO theo room `user:<id>`, phát hiện vượt vùng an toàn phía máy chủ |
+| `KLTN_thanhtruc` (thư mục gốc repo) | Flutter (>= 3.41), Dart (>= 3.12) | Ứng dụng chính cho người chăm sóc: tổng quan an toàn, cảnh báo realtime, bản đồ, chỉ số sức khỏe, hành động từ xa, quản lý người thân và liên hệ khẩn cấp |
+| `Project_GiaLap/sos_care_backend_v2` | Node.js (>= 20), Express 4, PostgreSQL 16, Sequelize 6, Socket.IO 4, Docker (bản MySQL cũ đã gỡ, xem tag git `backend-mysql-cu`) | Backend REST API + realtime: xác thực JWT, nhận dữ liệu thiết bị, phát cảnh báo qua Socket.IO theo room `user:<id>`, phát hiện vượt vùng an toàn phía máy chủ |
 | `Project_GiaLap/sos_device_simulator` | Flutter + Riverpod + Dio + geolocator | Trình giả lập thiết bị đeo SOS (wearable) dành cho kiểm thử: gửi SOS, té ngã, nhịp tim bất thường, vị trí GPS, trạng thái thiết bị (pin, online) và nhận phản hồi giao thành công |
 
 Luồng dữ liệu chính:
 
 ```
-[sos_device_simulator] --HTTP/REST--> [sos_care_backend] --Socket.IO realtime--> [flutter_application_1]
+[sos_device_simulator] --HTTP/REST--> [sos_care_backend] --Socket.IO realtime--> [KLTN_thanhtruc]
                 \                          ^                                      |
                  +--- Socket.IO ack -------+                                      |
                  (phản hồi giao thành công)                                       |
                                                                                   |
-            [flutter_application_1] --REST (JWT)--> [sos_care_backend] (quản lý người thân, lịch sử, cấu hình)
+            [KLTN_thanhtruc] --REST (JWT)--> [sos_care_backend] (quản lý người thân, lịch sử, cấu hình)
 ```
 
 Người chăm sóc đăng nhập vào ứng dụng Flutter, thêm người thân và gán mã thiết bị (`deviceElderlyId`). Khi người cao tuổi đeo thiết bị (ở đây là trình giả lập) nhấn nút SOS, hoặc hệ thống phát hiện té ngã, nhịp tim bất thường, vượt vùng an toàn, dữ liệu được gửi lên backend, backend kiểm tra và phát sự kiện Socket.IO tới room `user:<id>`, người chăm sóc nhận cảnh báo trên ứng dụng ngay lập tức kèm thông báo nội bộ (local notification).
@@ -85,7 +88,7 @@ Người chăm sóc đăng nhập vào ứng dụng Flutter, thêm người thâ
 
 ## 5. Tính năng chính
 
-### 5.1 Ứng dụng chính (flutter_application_1)
+### 5.1 Ứng dụng chính (KLTN_thanhtruc)
 
 - **Tài khoản**: đăng ký / đăng nhập với JWT, tự động đăng xuất và quay về màn hình đăng nhập khi token hết hạn (HTTP 401 từ bất kỳ màn hình nào).
 - **Tổng quan an toàn**: danh sách người thân kèm trạng thái thiết bị (online/offline, pin), banner cảnh báo SOS gần nhất, trạng thái kết nối realtime.
@@ -132,7 +135,7 @@ Lưu ý: dữ liệu người dùng thật (số lượng triển khai thực t�
 
 ## 7. Công nghệ sử dụng
 
-### 7.1 Ứng dụng chính (flutter_application_1)
+### 7.1 Ứng dụng chính (KLTN_thanhtruc)
 
 | Công nghệ / thư viện | Mục đích |
 |-----|----------|
@@ -201,7 +204,7 @@ Haversine + chống trùng cảnh báo"]
     end
 
     subgraph C["Người chăm sóc"]
-        APP[["flutter_application_1
+        APP[["KLTN_thanhtruc
 Flutter + Socket.IO client + AppState"]]
     end
 
@@ -296,7 +299,7 @@ sequenceDiagram
 ## 10. Cấu trúc thư mục
 
 ```
-flutter_application_1/                         # Ứng dụng chính (repo gốc)
+KLTN_thanhtruc/                         # Ứng dụng chính (repo gốc)
   lib/
     main.dart               # Khởi động: notification, ApiClient, Socket.IO, AppState, xử lý 401 toàn cục
     models/                 # user_profile, elderly, alert, emergency_contact, address, app_settings
@@ -308,29 +311,34 @@ flutter_application_1/                         # Ứng dụng chính (repo gốc
                             # map_view, health_tracking, remote_sos, ambient_listen, ringing_device,
                             # send_sms, profile, settings, emergency_contacts, edit_relative, add_alert, ...
     widgets/                # 30+ widget tái sử dụng: card, badge, dialog, nav, chart, map overlay, ...
-  start.bat                 # Khởi động đồng thời backend + 2 app (Windows)
+  run.bat                   # Khởi động backend (Docker) + app Flutter (Windows)
   Project_GiaLap/
-    sos_care_backend/       # Backend Node.js (xem dưới)
+    sos_care_backend_v2/    # Backend Node.js + PostgreSQL (xem dưới)
     sos_device_simulator/   # Trình giả lập thiết bị (xem dưới)
 
-Project_GiaLap/sos_care_backend/
+Project_GiaLap/sos_care_backend_v2/
   src/
-    config/                 # database.js, env.config.js, sequelize-cli.config.js
-    controllers/            # 12 controller: auth, user, relative, alert, sos, event, location,
-                            # device, device_status, battery, history, health
-    services/               # Nghiệp vụ + socket.service.js, socket.handler.js, geofence.service.js
-    repositories/           # base.repository + repository theo thực thể
-    models/                 # 9 model: user, device, location, sos_alert, event, device_status,
-                            # relative, emergency_contact, alert
-    routes/                 # Router Express (13 file runtime)
-    middleware/             # auth, device_auth, validate, upload, error, logger
-    validations/            # 10 schema Joi
-    utils/                  # response, logger, app_error
-    app.js                  # Express app factory
-    server.js               # Bootstrap: DB → HTTP + Socket.IO → graceful shutdown
-  migrations/               # 12 migration Sequelize
-  tests/                    # 6 bộ test (Jest + Supertest) + helpers
-  .env.template             # Mẫu biến môi trường
+    config/                 # config.js (đọc .env.dev / .env.production), database.js, dbConfig.js (sequelize-cli)
+    modules/                # Mỗi nghiệp vụ một thư mục: routes + controller + validation + model + service
+      auth/                 # authRoutes, authController, authValidation, authMiddleware, User
+      relative/             # relativeRoutes, relativeController, relativeValidation, Relative, EmergencyContact
+      alert/                # alertRoutes, alertController, alertValidation, Alert
+      device/               # deviceRoutes, deviceController, deviceValidation, deviceAuthMiddleware,
+                            # deviceDataService, Device, Location, DeviceStatus
+      chat/                 # chatRoutes, chatController, chatValidation, aiService
+      facility/             # facilityService (tìm cơ sở y tế gần đây)
+    models/index.js         # Nạp model từ các module + khai báo quan hệ
+    sockets/                # socketHandler.js (Socket.IO, room theo user)
+    middleware/             # Dùng chung: validateMiddleware, uploadMiddleware, idParamMiddleware, errorMiddleware
+    routes.js               # Gắn route của từng module vào /api/...
+    utils/                  # AppError, response, token
+    app.js                  # Tạo Express app
+    server.js               # Khởi động: DB → HTTP + Socket.IO
+  migrations/               # 7 migration Sequelize
+  scripts/                  # migrate-from-mysql.js (chuyển dữ liệu MySQL cũ sang PostgreSQL, đã chạy xong)
+  tests/                    # e2e.js
+  docker-compose.yml        # PostgreSQL + backend
+  Dockerfile
   package.json
 
 Project_GiaLap/sos_device_simulator/
@@ -352,23 +360,37 @@ Project_GiaLap/sos_device_simulator/
 
 ---
 
+## 10.1 Hệ thống giao diện (Design System)
+
+Ứng dụng chính dùng một hệ thống giao diện chung, mọi màn hình lấy màu/icon/avatar từ đây:
+
+| Thành phần | File | Ghi chú |
+|------------|------|---------|
+| Bảng màu | `lib/utils/app_colors.dart` | 5 màu chính thức [coolors.co/42cafd-66b3ba-8eb19d-f6efa6-f0d2d1](https://coolors.co/42cafd-66b3ba-8eb19d-f6efa6-f0d2d1): `#42CAFD` (hành động chính), `#66B3BA` (thông tin tài khoản), `#8EB19D` (thành công), `#F6EFA6` (cảnh báo nhẹ), `#F0D2D1` (nền nhấn). Mỗi nhóm có bản đậm (`xxxDeep`) cho chữ/icon trên nền trắng và bản nhạt (`xxxSoft`) cho nền. SOS/nguy hiểm dùng đỏ đậm + chữ trắng, không dùng hồng pastel |
+| Theme | `lib/utils/theme.dart` | Sáng/tối, dựng từ `AppColors`; nút chính nền `#42CAFD` chữ tối (7.9:1) |
+| Icon | `lib/utils/app_icons.dart`, `lib/widgets/app_icon.dart` | Font Awesome 7 (gói `font_awesome_flutter`), đặt tên theo chức năng, toàn bộ kiểu Solid. Hiển thị bằng `AppIcon(AppIcons.sos, size: 20, color: ...)` |
+| Avatar | `lib/widgets/app_avatar.dart` | `AppAvatar` / `DefaultAvatar`: ảnh local, rồi ảnh mạng, rồi avatar mặc định (nền xám nhạt, hình người trắng); thiếu ảnh, URL sai hoặc tải lỗi đều hiện avatar mặc định |
+
+Quy ước được kiểm tra tự động bởi `test/design_system_test.dart` (`flutter test`): không dùng `Icon(...)`/`Icons.*` của Material, không dùng emoji trong giao diện, không khai báo `Color(0x...)`/`Colors.red`... ngoài `app_colors.dart`, mọi cặp màu chữ/nền đạt WCAG AA (>= 4.5:1), và mọi icon là kiểu Solid. Ngoại lệ có chủ đích: `Colors.white`/`Colors.black`/`Colors.transparent` (màu trung tính của Flutter), hộp chọn ngày của Flutter (`showDatePicker`) vẫn dùng icon Material nội bộ, và tiêu đề thông báo hệ điều hành trong `lib/services/` còn emoji vì thông báo không dựng được icon font.
+
+---
+
 ## 11. Cách cài đặt
 
 ### 11.1 Yêu cầu môi trường
 
-- Node.js LTS >= 18 (backend)
-- MySQL 8+
+- Docker Desktop (chạy backend + PostgreSQL)
+- Node.js LTS >= 20 (chỉ để chạy các lệnh `npm run ...` quản lý Docker)
 - Flutter >= 3.41, Dart >= 3.12 (cả hai ứng dụng Flutter)
 - Android Studio / Flutter SDK hoạt động; Windows có thể dùng luồng build Windows của Flutter
 
 ### 11.2 Backend
 
 ```bash
-cd "Project_GiaLap/sos_care_backend"
+cd "Project_GiaLap/sos_care_backend_v2"
 npm install
-cp .env.template .env        # sửa thông tin MySQL + JWT secret
-npx sequelize-cli db:create
-npm run migrate
+# tạo file .env.dev, khai báo các biến ở mục 12 (điền DB_PASSWORD và JWT_SECRET)
+npm run docker:up            # build + chạy backend và PostgreSQL, tự tạo bảng bằng migration
 ```
 
 ### 11.3 Ứng dụng chính
@@ -388,26 +410,20 @@ flutter pub get
 
 ## 12. Cấu hình môi trường và biến môi trường
 
-File cấu hình chính của backend là `.env` (tạo từ `.env.template`). Danh sách biến:
+File cấu hình của backend là `.env.dev` (tự tạo, không commit). Danh sách biến:
 
-| Biến | Mặc định | Ý nghĩa |
-|------|----------|---------|
-| `PORT` | `8081` | Cổng HTTP + Socket.IO |
-| `NODE_ENV` | `development` | Môi trường chạy; `test` tự thêm hậu tố `_test` vào tên DB |
-| `DB_HOST` | `localhost` | Host MySQL |
-| `DB_PORT` | `3306` | Port MySQL |
-| `DB_NAME` | `sos_care_db` | Tên database |
-| `DB_USER` / `DB_PASS` | `root` / trống | Tài khoản MySQL |
+| Biến | Ví dụ | Ý nghĩa |
+|------|-------|---------|
+| `PORT` | `8081` | Cổng HTTP + Socket.IO (app Flutter gọi cổng này) |
+| `NODE_ENV` | `development` | `production` thì đọc `.env.production` |
+| `DB_HOST` / `DB_PORT` | `localhost` / `5433` | Chỉ dùng khi chạy backend ngoài Docker; trong Docker backend tự gọi `postgres:5432`. `DB_PORT` là cổng PostgreSQL mở ra máy thật |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `sos_care` | Database và tài khoản PostgreSQL (tạo tự động ở lần chạy đầu) |
 | `JWT_SECRET` | (bắt buộc) | Khóa ký JWT; thiếu sẽ không khởi động được |
-| `JWT_EXPIRES_IN` | `7d` | Thời hạn token (khuyến nghị <= 30d production) |
-| `LOG_LEVEL` | `info` | Mức log Winston |
-| `LOG_TO_FILE` | `true` | Ghi log ra file (daily rotate); `false` để giảm I/O khi dev |
-| `DB_SYNC` | `false` | Bật `sequelize.sync({ alter })` khi khởi động (chỉ dùng dev) |
+| `JWT_EXPIRES_IN` | `90d` | Thời hạn token |
 | `CORS_ORIGIN` | `*` | Origin cho phép; danh sách phân tách dấu phẩy |
-| `DEVICE_AUTH_MODE` | `none` | `none` = public (dev); `token` = yêu cầu `X-Device-Token` |
-| `DEVICE_TOKEN` | — | Token thiết bị dùng chung khi `DEVICE_AUTH_MODE=token` |
+| `DEVICE_TOKEN` | (trống) | Có giá trị thì thiết bị phải gửi header `X-Device-Token` khớp; trống = không kiểm tra |
 
-Kiểm tra an toàn lúc khởi động: hệ thống in **tên** biến thiếu chứ không in giá trị; nếu `DEVICE_AUTH_MODE=none` trong production sẽ in cảnh báo. Log HTTP chỉ ghi đường dẫn, không ghi query string (tránh lộ `?token=` của Socket.IO).
+Kiểm tra an toàn lúc khởi động: hệ thống in **tên** biến thiếu chứ không in giá trị. Log HTTP chỉ ghi đường dẫn, không ghi query string (tránh lộ `?token=` của Socket.IO).
 
 Cấu hình hai ứng dụng Flutter đều nằm trong code (chưa cung cấp qua environment riêng):
 
@@ -419,9 +435,10 @@ Cấu hình hai ứng dụng Flutter đều nằm trong code (chưa cung cấp q
 ## 13. Cách chạy project trong môi trường phát triển
 
 ```bash
-# 1. Backend (cần MySQL đang chạy)
-cd "Project_GiaLap/sos_care_backend"
-npm run dev                 # nodemon — hot reload
+# 1. Backend + PostgreSQL (cần Docker Desktop đang chạy)
+cd "Project_GiaLap/sos_care_backend_v2"
+npm run docker:up           # tự migrate; sửa code trong src/ là backend tự khởi động lại
+npm run docker:logs         # xem log
 
 # 2. Ứng dụng chính (cửa sổ khác)
 flutter run
@@ -433,11 +450,11 @@ flutter run
 
 Backend chạy tại `http://localhost:8081`; kiểm tra nhanh: `GET /health`.
 
-**Windows:** chạy `start.bat` ở gốc repo — script hỏi có tạo lại database không (Y = `db:drop` + `db:create` + `migrate`, N = giữ nguyên), sau đó mở ba cửa sổ cmd chạy backend và hai ứng dụng Flutter. Lưu ý: file còn chứa đường dẫn tuyệt đối cũ; nếu đổi vị trí repo, cập nhật biến `BACKEND`, `SIMULATOR`, `ROOT` trong `start.bat`.
+**Windows:** chạy `run.bat` ở gốc repo — script khởi động backend + PostgreSQL bằng Docker (`npm run docker:up`, đợi đến khi healthy), sau đó hỏi chọn chạy app trên điện thoại hay Chrome. Đường dẫn tính theo vị trí file `run.bat` nên đổi chỗ repo vẫn chạy được.
 
 **Lịch trình khởi động hợp lý (demo):**
 
-1. Khởi động backend → tạo DB + migrate → chờ log "đang chạy tại http://localhost:8081".
+1. Khởi động backend (`npm run docker:up`) → PostgreSQL + migrate tự động → chờ `/health` trả `success: true` tại http://localhost:8081.
 2. Đăng ký / đăng nhập trên ứng dụng chính.
 3. Thêm người thân trong ứng dụng chính, ghi lại mã thiết bị (`deviceElderlyId`, ví dụ `ELDERLY-001`).
 4. Mở simulator, nhập đúng mã thiết bị đó.
@@ -451,7 +468,7 @@ Backend chạy tại `http://localhost:8081`; kiểm tra nhanh: `GET /health`.
 
 ```bash
 # App chính — Android APK
-cd "D:\App Mobile\flutter_application_1"
+cd "D:\App Mobile\KLTN_thanhtruc"
 flutter build apk --release
 
 # App chính — Windows (nếu cần bản desktop)
@@ -465,16 +482,16 @@ flutter build apk --release
 ### 14.2 Backend — production
 
 ```bash
-cd "Project_GiaLap/sos_care_backend"
+cd "Project_GiaLap/sos_care_backend_v2"
 npm install --omit=dev
-npm start                   # NODE_ENV=production + biến môi trường đầy đủ trong .env
+npm start                   # NODE_ENV=production + biến môi trường đầy đủ trong .env.production
 ```
 
 ### 14.3 Ghi chú deploy
 
-- **Trạng thái hiện tại**: repo chưa có file Docker, docker-compose hoặc pipeline CI/CD. Phần deploy bên dưới là khuyến nghị dựa trên kiến trúc hiện có và cần được bổ sung/hiện thực hóa cho từng môi trường.
-- **Khuyến nghị**: chạy backend sau reverse proxy (ngrok hoặc Nginx/Caddy) với HTTPS; đặt `DEVICE_AUTH_MODE=token` và cấu hình `CORS_ORIGIN` thành danh sách origin tin cậy; đổi `JWT_SECRET` và `DEVICE_TOKEN`; tắt `DB_SYNC=true` (bắt buộc) vì trong production backend bỏ qua đồng bộ model để tránh mất dữ liệu.
-- **MySQL production**: tạo user/config riêng, sao lưu định kỳ. Đường dẫn backup hiện có trong repo: `mysql_data_backup_20260901` (dữ liệu thủ công, chưa có script tự động).
+- **Trạng thái hiện tại**: backend + PostgreSQL đã đóng gói Docker (`sos_care_backend_v2/Dockerfile`, `docker-compose.yml`; image production: `docker build --build-arg NODE_ENV=production`). Hai ứng dụng Flutter (app chính, simulator) chạy trực tiếp bằng `flutter run` / build APK, không đóng gói Docker. Repo chưa có pipeline CI/CD.
+- **Khuyến nghị**: chạy backend sau reverse proxy (ngrok hoặc Nginx/Caddy) với HTTPS; đặt `DEVICE_AUTH_MODE=token` và cấu hình `CORS_ORIGIN` thành danh sách origin tin cậy; đổi `JWT_SECRET` và `DEVICE_TOKEN`; schema chỉ thay đổi bằng migration (backend v2 không bao giờ tự đồng bộ model).
+- **PostgreSQL production**: dùng mật khẩu riêng, sao lưu định kỳ (`docker exec sos_care_v2_db pg_dump -U <user> <db> > backup.sql`).
 - **Chưa đề cập cụ thể trong repo**: cấu hình process manager (PM2/systemd), monitoring, log aggregation. Cần bổ sung khi triển khai thật.
 
 ---
@@ -598,7 +615,7 @@ MySQL với Sequelize, 12 migration. Các bảng chính:
 | 401 gây nhầm lẫn: đăng nhập sai bị xử lý như hết hạn session | Loại trừ request `/api/auth/` khỏi pipeline onUnauthorized; 401 khác mới xóa token + logout về LoginScreen |
 | MySQL DECIMAL + Sequelize truyền qua REST/JSON không đồng nhất kiểu | Quy ước: cột số thập phân dùng DECIMAL, service parse mềm, test phủ luồng đọc/ghi |
 | Cấu hình CORS cho cả HTTP lẫn Socket.IO | Một biến `CORS_ORIGIN` quản lý cả hai cổng (Express `cors()` và `Server` Socket.IO) |
-| Thiếu thiết bị phần cứng khi phát triển | Xây simulator có cấu hình `useMock`; dùng `10.0.2.2` cho emulator; start.bat phối hợp 3 tiến trình |
+| Thiếu thiết bị phần cứng khi phát triển | Xây simulator có cấu hình `useMock`; dùng `10.0.2.2` cho emulator; run.bat phối hợp backend + app |
 
 ---
 

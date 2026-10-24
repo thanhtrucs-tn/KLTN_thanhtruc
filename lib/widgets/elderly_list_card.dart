@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
 import '../utils/localization.dart';
 import 'elderly_card_content.dart';
+import '../utils/app_colors.dart';
 
 /// Card hiển thị thông tin người cao tuổi trong danh sách Home.
 ///
@@ -23,7 +24,7 @@ class ElderlyListCard extends StatelessWidget {
     required this.onTap,
   });
 
-  static const Color _alertBorder = Color(0xFFEF4444);
+  static const Color _alertBorder = AppColors.danger;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +41,7 @@ class ElderlyListCard extends StatelessWidget {
         side: BorderSide(
           color: hasAlert
               ? _alertBorder
-              : (isDark ? Colors.white12 : Colors.grey.shade300),
+              : (isDark ? Colors.white12 : AppColors.ink300),
           width: hasAlert ? 2 : 1,
         ),
       ),
@@ -67,28 +68,28 @@ class ElderlyListCard extends StatelessWidget {
   (Color, Color, String) _resolveStatus() {
     if (elderly.isOffline) {
       return (
-        Colors.grey.shade400,
-        Colors.grey,
+        AppColors.ink400,
+        AppColors.ink500,
         Localization.translate('statusOffline'),
       );
     }
     if (elderly.status == 'critical') {
       return (
-        const Color(0xFFEF4444),
-        const Color(0xFFEF4444),
+        AppColors.danger,
+        AppColors.danger,
         Localization.translate('statusCriticalText'),
       );
     }
     if (elderly.status == 'warning') {
       return (
-        const Color(0xFFF59E0B),
-        const Color(0xFFF59E0B),
+        AppColors.warningStrong,
+        AppColors.warningStrong,
         Localization.translate('statusWarningText'),
       );
     }
     return (
-      Colors.grey.shade300,
-      const Color(0xFF10B981),
+      AppColors.ink300,
+      AppColors.success,
       Localization.translate('statusSafeText'),
     );
   }

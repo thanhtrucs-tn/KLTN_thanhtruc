@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
 import '../utils/app_state.dart';
 import '../widgets/profile_avatar.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình BÁO ĐỘNG TỪ XA — gửi tín hiệu SOS khẩn cấp từ xa.
 /// Hiển thị:
@@ -42,7 +45,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.gpp_maybe, color: Colors.red),
+            AppIcon(AppIcons.sos, color: AppColors.danger),
             SizedBox(width: 8),
             Text('Xác nhận báo động từ xa'),
           ],
@@ -60,7 +63,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
             child: const Text('Hủy'),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('GỬI BÁO ĐỘNG',
                 style: TextStyle(color: Colors.white)),
@@ -85,7 +88,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Gửi báo động thất bại'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -100,7 +103,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF330000),
+      backgroundColor: AppColors.dangerNight,
       body: SafeArea(
         child: Column(
           children: [
@@ -110,12 +113,14 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    icon: const AppIcon(AppIcons.back, color: Colors.white),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 8),
+                  const AppIcon(AppIcons.sos, color: Colors.white, size: 18),
+                  const SizedBox(width: 10),
                   const Text(
-                    '🚨 BÁO ĐỘNG TỪ XA',
+                    'BÁO ĐỘNG TỪ XA',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -143,7 +148,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Colors.red.withValues(
+                                color: AppColors.danger.withValues(
                                   alpha: 0.4 + _pulseCtrl.value * 0.6,
                                 ),
                                 width: 4,
@@ -153,7 +158,6 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                               avatarUrl: widget.elderly.avatar,
                               avatarLocalPath: widget.elderly.avatarLocalPath,
                               radius: 70,
-                              backgroundColor: Colors.red.shade100,
                             ),
                           ),
                         );
@@ -183,26 +187,35 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                           horizontal: 12, vertical: 6),
                       decoration: BoxDecoration(
                         color: widget.elderly.isOffline
-                            ? Colors.grey.withValues(alpha: 0.3)
-                            : Colors.green.withValues(alpha: 0.3),
+                            ? AppColors.ink500.withValues(alpha: 0.3)
+                            : AppColors.success.withValues(alpha: 0.25),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
                           color:
-                              widget.elderly.isOffline ? Colors.grey : Colors.green,
+                              widget.elderly.isOffline ? AppColors.ink500 : AppColors.success,
                         ),
                       ),
-                      child: Text(
-                        widget.elderly.isOffline
-                            ? '⚠️ THIẾT BỊ OFFLINE'
-                            : '● THIẾT BỊ ONLINE',
-                        style: TextStyle(
-                          color: widget.elderly.isOffline
-                              ? Colors.grey.shade300
-                              : Colors.green,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (widget.elderly.isOffline) ...[
+                            const AppIcon(AppIcons.warning, color: AppColors.ink300, size: 11),
+                            const SizedBox(width: 6),
+                          ],
+                          Text(
+                            widget.elderly.isOffline
+                                ? 'THIẾT BỊ OFFLINE'
+                                : '● THIẾT BỊ ONLINE',
+                            style: TextStyle(
+                              color: widget.elderly.isOffline
+                                  ? AppColors.ink300
+                                  : AppColors.success,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 24),
@@ -211,19 +224,19 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.red.withValues(alpha: 0.15),
+                        color: AppColors.danger.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.red, width: 1.5),
+                        border: Border.all(color: AppColors.danger, width: 1.5),
                       ),
                       child: Column(
                         children: [
-                          const Icon(Icons.warning_amber_rounded,
-                              color: Colors.red, size: 36),
+                          const AppIcon(AppIcons.warning,
+                              color: AppColors.dangerOnDark, size: 32),
                           const SizedBox(height: 8),
                           const Text(
                             'BÁO ĐỘNG TỪ XA',
                             style: TextStyle(
-                              color: Colors.red,
+                              color: AppColors.dangerOnDark,
                               fontSize: 18,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 1.0,
@@ -254,14 +267,20 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            '📞 SỐ LIÊN HỆ SẼ ĐƯỢC GỌI:',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
+                          const Row(
+                            children: [
+                              AppIcon(AppIcons.phone, color: Colors.white70, size: 11),
+                              SizedBox(width: 6),
+                              Text(
+                                'SỐ LIÊN HỆ SẼ ĐƯỢC GỌI:',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 0.5,
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                           ...widget.elderly.emergencyContacts.map(
@@ -269,7 +288,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                               padding: const EdgeInsets.only(bottom: 4),
                               child: Row(
                                 children: [
-                                  const Icon(Icons.phone, color: Colors.green, size: 14),
+                                  const AppIcon(AppIcons.phone, color: AppColors.success, size: 14),
                                   const SizedBox(width: 6),
                                   Text(
                                     phone,
@@ -299,7 +318,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                 height: 80,
                 child: ElevatedButton.icon(
                   onPressed: _confirmAndSend,
-                  icon: const Icon(Icons.gpp_maybe, size: 36),
+                  icon: const AppIcon(AppIcons.sos, size: 28),
                   label: const Text(
                     'XÁC NHẬN BÁO ĐỘNG',
                     style: TextStyle(
@@ -309,7 +328,7 @@ class _RemoteSosScreenState extends State<RemoteSosScreen>
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
+                    backgroundColor: AppColors.danger,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),

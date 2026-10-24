@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import '../utils/app_colors.dart';
+import '../utils/app_icons.dart';
+import 'app_icon.dart';
 
 /// Card hiển thị một chỉ số sức khỏe.
 class MetricCard extends StatelessWidget {
-  final IconData icon;
+  final FaIconData icon;
   final Color iconColor;
   final String label;
   final String value;
@@ -28,9 +31,9 @@ class MetricCard extends StatelessWidget {
       elevation: 1,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: isDark ? Colors.grey.shade800 : Colors.grey.shade200),
+        side: BorderSide(color: isDark ? AppColors.ink800 : AppColors.ink200),
       ),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: Column(
@@ -39,7 +42,7 @@ class MetricCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Icon(icon, color: iconColor, size: 22),
+                AppIcon(icon, color: iconColor, size: 20),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -47,7 +50,7 @@ class MetricCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
-                      color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                      color: isDark ? AppColors.ink400 : AppColors.ink500,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -68,7 +71,7 @@ class MetricCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 32,
                       fontWeight: FontWeight.bold,
-                      color: alert ? Colors.red : (isDark ? Colors.white : const Color(0xFF1E293B)),
+                      color: alert ? AppColors.dangerText(isDark) : (isDark ? Colors.white : AppColors.ink800),
                     ),
                   ),
                 ),
@@ -77,7 +80,7 @@ class MetricCard extends StatelessWidget {
                   unit,
                   style: TextStyle(
                     fontSize: 14,
-                    color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                    color: isDark ? AppColors.ink400 : AppColors.ink500,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -88,12 +91,12 @@ class MetricCard extends StatelessWidget {
                 margin: const EdgeInsets.only(top: 8),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.red.withValues(alpha: 0.1),
+                  color: isDark ? AppColors.dangerDeep.withValues(alpha: 0.35) : AppColors.dangerSoft,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Text(
+                child: Text(
                   'BẤT THƯỜNG',
-                  style: TextStyle(color: Colors.red, fontSize: 11, fontWeight: FontWeight.bold),
+                  style: TextStyle(color: isDark ? AppColors.dangerOnDark : AppColors.dangerDeep, fontSize: 11, fontWeight: FontWeight.bold),
                 ),
               ),
           ],

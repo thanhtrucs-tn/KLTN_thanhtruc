@@ -4,6 +4,9 @@ import '../utils/localization.dart';
 import '../widgets/sos_app_header.dart';
 import '../widgets/contact_list_item.dart';
 import '../widgets/add_contact_dialog.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình danh bạ khẩn cấp của một người cao tuổi.
 class EmergencyContactsScreen extends StatelessWidget {
@@ -15,7 +18,7 @@ class EmergencyContactsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Row(children: [Icon(Icons.phone, color: Colors.green), SizedBox(width: 8), Text('Cuộc gọi SOS Care')]),
+        title: const Row(children: [AppIcon(AppIcons.phone, color: AppColors.primaryDeep), SizedBox(width: 8), Text('Cuộc gọi SOS Care')]),
         content: Text('Hệ thống đang kết nối cuộc gọi thoại khẩn cấp tới số:\n$phone'),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Đóng'))],
       ),
@@ -50,8 +53,7 @@ class EmergencyContactsScreen extends StatelessWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => AddContactDialog.show(context, elderly.id),
-        backgroundColor: const Color(0xFFE53935),
-        child: const Icon(Icons.person_add),
+        child: const AppIcon(AppIcons.userAdd),
       ),
     );
   }

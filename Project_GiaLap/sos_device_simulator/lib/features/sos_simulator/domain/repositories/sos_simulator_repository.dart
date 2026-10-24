@@ -52,6 +52,5 @@ abstract class SosSimulatorRepository {
     required DateTime timestamp,
     required int batteryPercent,
     required bool isOnline,
-    required int heartRateBpm,
   });
 }

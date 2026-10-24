@@ -48,10 +48,11 @@ function pickExtension(file) {
 const storage = multer.diskStorage({
   destination: AVATAR_DIR,
   // Tên file: <userId>_<relativeId>_<thời gian>.<đuôi>
+  // Ảnh đại diện của chính tài khoản (PUT /api/auth/avatar, không có :id): <userId>_me_<thời gian>.<đuôi>
   // Tiền tố userId để lúc xóa avatar kiểm tra được file có phải của chính tài khoản đó không.
   // userId lấy từ JWT, relativeId đã được idParam kiểm tra là số nguyên.
   filename: (req, file, cb) => {
-    cb(null, `${req.user.id}_${req.params.id}_${Date.now()}${pickExtension(file)}`);
+    cb(null, `${req.user.id}_${req.params.id || 'me'}_${Date.now()}${pickExtension(file)}`);
   },
 });
 

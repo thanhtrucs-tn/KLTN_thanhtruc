@@ -3,24 +3,40 @@ import 'package:shared_preferences/shared_preferences.dart';
 /// Lưu trữ JWT + remember-me trong SharedPreferences.
 ///
 /// Chỉ lưu JWT (KHÔNG lưu mật khẩu — thay cho plaintext password cũ).
-/// Remember-me chỉ ghi nhớ username/email để autofill, không bao gồm mật khẩu.
+/// - JWT luôn nằm trong bộ nhớ của phiên hiện tại.
+/// - Chỉ ghi JWT xuống SharedPreferences khi người dùng chọn "Ghi nhớ đăng nhập",
+///   nhờ đó app khôi phục được phiên sau khi reload/khởi động lại.
+/// - Remember-me cũng lưu email để autofill.
 class TokenStorage {
   TokenStorage._();
   static const _tokenKey = 'jwt_token';
   static const _usernameKey = 'saved_username';
   static const _rememberKey = 'remember_me';
 
-  static Future<void> saveToken(String token) async {
+  /// Token của phiên đang chạy. Giữ riêng để trường hợp không "ghi nhớ"
+  /// vẫn dùng được trong phiên hiện tại nhưng mất khi app khởi động lại.
+  static String? _memoryToken;
+
+  static Future<void> saveToken(String token, {bool persist = true}) async {
+    _memoryToken = token;
     final p = await SharedPreferences.getInstance();
-    await p.setString(_tokenKey, token);
+    if (persist) {
+      await p.setString(_tokenKey, token);
+    } else {
+      await p.remove(_tokenKey);
+    }
   }
 
   static Future<String?> getToken() async {
+    if (_memoryToken != null && _memoryToken!.isNotEmpty) return _memoryToken;
     final p = await SharedPreferences.getInstance();
-    return p.getString(_tokenKey);
+    final saved = p.getString(_tokenKey);
+    if (saved != null && saved.isNotEmpty) _memoryToken = saved;
+    return saved;
   }
 
   static Future<void> clearToken() async {
+    _memoryToken = null;
     final p = await SharedPreferences.getInstance();
     await p.remove(_tokenKey);
   }

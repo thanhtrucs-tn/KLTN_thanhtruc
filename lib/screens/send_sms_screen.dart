@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình gửi tin nhắn SMS khẩn cấp kèm vị trí GPS tới tất cả liên hệ.
 /// Hiển thị:
@@ -21,7 +24,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
   int _currentIndex = 0;
 
   String _getMessage() {
-    return '🚨 KHẨN CẤP từ SOS Care 🚨\n'
+    return 'KHẨN CẤP từ SOS Care\n'
         'Người thân: ${widget.elderly.name}\n'
         'Tọa độ GPS: ${widget.elderly.latitude.toStringAsFixed(5)}, '
         '${widget.elderly.longitude.toStringAsFixed(5)}\n'
@@ -48,7 +51,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF1A0A0A),
+      backgroundColor: AppColors.dangerNight,
       body: SafeArea(
         child: Column(
           children: [
@@ -58,12 +61,14 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    icon: const AppIcon(AppIcons.back, color: Colors.white),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 8),
+                  const AppIcon(AppIcons.message, color: Colors.white, size: 18),
+                  const SizedBox(width: 10),
                   const Text(
-                    '💬 GỬI SMS KHẨN CẤP',
+                    'GỬI SMS KHẨN CẤP',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -94,7 +99,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                         children: [
                           Row(
                             children: const [
-                              Icon(Icons.sms, color: Colors.redAccent, size: 18),
+                              AppIcon(AppIcons.message, color: AppColors.dangerOnDark, size: 16),
                               SizedBox(width: 6),
                               Text(
                                 'NỘI DUNG TIN NHẮN',
@@ -153,9 +158,9 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                           borderRadius: BorderRadius.circular(10),
                           border: Border.all(
                             color: sendingNow
-                                ? Colors.amber
+                                ? AppColors.butter
                                 : sent
-                                    ? Colors.green
+                                    ? AppColors.success
                                     : Colors.transparent,
                           ),
                         ),
@@ -163,21 +168,21 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                           children: [
                             CircleAvatar(
                               backgroundColor: sent
-                                  ? Colors.green
-                                  : (sendingNow ? Colors.amber : Colors.redAccent),
+                                  ? AppColors.successDeep
+                                  : (sendingNow ? AppColors.butter : AppColors.danger),
                               radius: 18,
                               child: sent
-                                  ? const Icon(Icons.check, color: Colors.white, size: 18)
+                                  ? const AppIcon(AppIcons.check, color: Colors.white, size: 16)
                                   : sendingNow
                                       ? const SizedBox(
                                           width: 16,
                                           height: 16,
                                           child: CircularProgressIndicator(
                                             strokeWidth: 2,
-                                            color: Colors.white,
+                                            color: AppColors.onWarning,
                                           ),
                                         )
-                                      : const Icon(Icons.phone, color: Colors.white, size: 18),
+                                      : const AppIcon(AppIcons.phone, color: Colors.white, size: 16),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -196,8 +201,8 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                                   : (sendingNow ? 'ĐANG GỬI...' : 'CHỜ'),
                               style: TextStyle(
                                 color: sent
-                                    ? Colors.green
-                                    : (sendingNow ? Colors.amber : Colors.white54),
+                                    ? AppColors.success
+                                    : (sendingNow ? AppColors.butter : Colors.white54),
                                 fontSize: 10,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -212,19 +217,19 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: Colors.green.withValues(alpha: 0.15),
+                          color: AppColors.success.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: Colors.green),
+                          border: Border.all(color: AppColors.success),
                         ),
                         child: const Row(
                           children: [
-                            Icon(Icons.check_circle, color: Colors.green, size: 28),
+                            AppIcon(AppIcons.checkCircle, color: AppColors.success, size: 26),
                             SizedBox(width: 12),
                             Expanded(
                               child: Text(
                                 'ĐÃ GỬI TIN NHẮN KHẨN CẤP\nTỚI TẤT CẢ SỐ LIÊN HỆ!',
                                 style: TextStyle(
-                                  color: Colors.green,
+                                  color: AppColors.success,
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
                                 ),
@@ -247,7 +252,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                 child: _stage == _SmsStage.done
                     ? ElevatedButton.icon(
                         onPressed: () => Navigator.of(context).pop(),
-                        icon: const Icon(Icons.check, size: 28),
+                        icon: const AppIcon(AppIcons.check, size: 24),
                         label: const Text(
                           'HOÀN TẤT',
                           style: TextStyle(
@@ -256,7 +261,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.green,
+                          backgroundColor: AppColors.successDeep,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
@@ -275,7 +280,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                                   strokeWidth: 3,
                                 ),
                               )
-                            : const Icon(Icons.send, size: 28),
+                            : const AppIcon(AppIcons.send, size: 24),
                         label: Text(
                           _stage == _SmsStage.sending
                               ? 'ĐANG GỬI...'
@@ -286,7 +291,7 @@ class _SendSmsScreenState extends State<SendSmsScreen> {
                           ),
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.red,
+                          backgroundColor: AppColors.danger,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),

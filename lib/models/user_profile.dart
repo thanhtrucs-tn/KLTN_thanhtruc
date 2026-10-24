@@ -46,7 +46,7 @@ class UserProfile {
       id: 'user_main',
       name: 'Người Thân',
       email: 'nguoithan@example.com',
-      phone: '0901234567',
+      phone: '',
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
       avatarLocalPath: '',
     );
@@ -58,7 +58,7 @@ class UserProfile {
       id: map['id'] as String? ?? 'user_main',
       name: map['name'] as String? ?? 'Người Thân',
       email: map['email'] as String? ?? 'nguoithan@example.com',
-      phone: map['phone'] as String? ?? '0901234567',
+      phone: map['phone'] as String? ?? '',
       avatarUrl: map['avatarUrl'] as String? ??
           'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=200',
       avatarLocalPath: map['avatarLocalPath'] as String? ?? '',

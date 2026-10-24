@@ -71,12 +71,14 @@ class RelativesApiService {
       'age': e.age,
       'address': e.address.isEmpty ? null : e.address,
     };
-    if (e.avatar.isNotEmpty) payload['avatar'] = e.avatar;
+    // Avatar server trả về là đường dẫn tương đối, UI đã ghép thành URL tuyệt đối để hiển thị.
+    // Gửi lại bản tương đối, nếu không server lưu cả host (http://localhost:8081/...) và ảnh
+    // hỏng khi đổi host/cổng hoặc chạy trên máy khác.
+    if (e.avatar.isNotEmpty) payload['avatar'] = _toRelativeUrl(e.avatar);
     // wearableDevice (UI) = deviceElderlyId (business key thiết bị emit, vd ELDERLY-001).
-    if (e.wearableDevice.isNotEmpty) {
-      payload['deviceElderlyId'] = e.wearableDevice;
-      payload['wearableDevice'] = e.wearableDevice;
-    }
+    // Luôn gửi, chuỗi rỗng nghĩa là bỏ ghép thiết bị (nếu bỏ field này server giữ nguyên thiết bị cũ).
+    payload['deviceElderlyId'] = e.wearableDevice;
+    payload['wearableDevice'] = e.wearableDevice;
     return payload;
   }
 
@@ -104,7 +106,7 @@ class RelativesApiService {
     final heartRate = _intVal(status?['heartRateBpm']);
     final spo2 = _intVal(status?['spo2Percent']);
     final isOnline = _boolVal(status?['isOnline']);
-    final lastTs = status?['timestamp'] ?? loc?['timestamp'];
+    final lastTs = _latestTimestamp(status?['timestamp'], loc?['timestamp']);
     return ElderlyModel(
       id: (d['id'] as num).toInt(),
       name: (d['name'] as String?) ?? '',
@@ -137,6 +139,16 @@ class RelativesApiService {
     );
   }
 
+  /// Mốc thời gian mới hơn giữa hai giá trị (chuỗi ISO hoặc null).
+  /// Trạng thái và vị trí do hai API khác nhau cập nhật nên không cái nào luôn mới hơn.
+  Object? _latestTimestamp(Object? a, Object? b) {
+    final ta = a == null ? null : DateTime.tryParse(a.toString());
+    final tb = b == null ? null : DateTime.tryParse(b.toString());
+    if (ta == null) return b;
+    if (tb == null) return a;
+    return ta.isAfter(tb) ? a : b;
+  }
+
   int _intVal(dynamic v) {
     if (v == null) return 0;
     if (v is int) return v;
@@ -165,6 +177,14 @@ class RelativesApiService {
   String _toAbsoluteUrl(String url) {
     if (url.isEmpty) return '';
     if (url.startsWith('/')) return '${ApiClient.instance.baseUrl}$url';
+    return url;
+  }
+
+  /// Ngược lại của [_toAbsoluteUrl]: cắt base URL của server khỏi URL avatar.
+  /// URL ảnh ở nơi khác (ví dụ ảnh mặc định trên mạng) giữ nguyên.
+  String _toRelativeUrl(String url) {
+    final base = ApiClient.instance.baseUrl;
+    if (base.isNotEmpty && url.startsWith('$base/')) return url.substring(base.length);
     return url;
   }
 }

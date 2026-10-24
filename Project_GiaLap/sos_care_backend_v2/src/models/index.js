@@ -1,12 +1,14 @@
 const { sequelize } = require('../config/database');
 
-const User = require('./User');
-const Relative = require('./Relative');
-const EmergencyContact = require('./EmergencyContact');
-const Device = require('./Device');
-const Location = require('./Location');
-const DeviceStatus = require('./DeviceStatus');
-const Alert = require('./Alert');
+const User = require('../modules/auth/User');
+const Relative = require('../modules/relative/Relative');
+const EmergencyContact = require('../modules/relative/EmergencyContact');
+const Device = require('../modules/device/Device');
+const Location = require('../modules/device/Location');
+const DeviceStatus = require('../modules/device/DeviceStatus');
+const Alert = require('../modules/alert/Alert');
+const ChatConversation = require('../modules/chat/ChatConversation');
+const ChatMessage = require('../modules/chat/ChatMessage');
 
 // Quan hệ giữa các bảng.
 // hasMany / hasOne đặt ở phía "cha", belongsTo đặt ở phía "con" (bảng có cột khóa ngoại).
@@ -41,6 +43,13 @@ Alert.belongsTo(Relative, { foreignKey: 'relativeId', as: 'relative' });
 Device.hasMany(Alert, { foreignKey: 'deviceId', as: 'alerts' });
 Alert.belongsTo(Device, { foreignKey: 'deviceId', as: 'device' });
 
+// Lịch sử chat với trợ lý AI: 1 User có nhiều cuộc trò chuyện, mỗi cuộc có nhiều tin nhắn
+User.hasMany(ChatConversation, { foreignKey: 'userId', as: 'chatConversations' });
+ChatConversation.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
+ChatConversation.hasMany(ChatMessage, { foreignKey: 'conversationId', as: 'messages' });
+ChatMessage.belongsTo(ChatConversation, { foreignKey: 'conversationId', as: 'conversation' });
+
 module.exports = {
   sequelize,
   User,
@@ -50,4 +59,6 @@ module.exports = {
   Location,
   DeviceStatus,
   Alert,
+  ChatConversation,
+  ChatMessage,
 };

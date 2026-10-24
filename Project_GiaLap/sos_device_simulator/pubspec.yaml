@@ -32,6 +32,11 @@ dependencies:
 
   # Icons
   cupertino_icons: ^1.0.8
+  flutter_foreground_task: ^11.0.3
+  sensors_plus: ^7.1.1
+  shared_preferences: ^2.5.6
+  screen_state: ^5.0.2
+  battery_plus: ^7.1.2
 
 dev_dependencies:
   flutter_test:

@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// AppBar dùng chung với nền sáng/tối cho SOS Care.
 /// Tự động hiển thị nút quay lại khi có thể pop (Navigator.canPop == true).
@@ -38,7 +41,7 @@ class SosAppHeader extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foregroundColor = isDark ? Colors.white : const Color(0xFF1E293B);
+    final foregroundColor = isDark ? Colors.white : AppColors.ink800;
 
     // Tự động hiển thị nút quay lại khi có thể pop.
     final canPop = Navigator.canPop(context);
@@ -49,7 +52,7 @@ class SosAppHeader extends StatelessWidget implements PreferredSizeWidget {
       leadingWidget = leading;
     } else if (shouldShowBack) {
       leadingWidget = IconButton(
-        icon: Icon(Icons.arrow_back_ios_new, color: foregroundColor),
+        icon: AppIcon(AppIcons.backSoft, color: foregroundColor),
         onPressed: () => Navigator.of(context).pop(),
         tooltip: 'Quay lại',
       );
@@ -84,7 +87,7 @@ class SosAppHeader extends StatelessWidget implements PreferredSizeWidget {
                 subtitle!,
                 maxLines: 1,
                 style: TextStyle(
-                  color: isDark ? Colors.white70 : Colors.grey.shade600,
+                  color: isDark ? Colors.white70 : AppColors.ink500,
                   fontSize: 13,
                   fontWeight: FontWeight.normal,
                 ),
@@ -94,12 +97,12 @@ class SosAppHeader extends StatelessWidget implements PreferredSizeWidget {
       ),
       actions: actions,
       bottom: bottom,
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
+      backgroundColor: isDark ? AppColors.ink900 : Colors.white,
       elevation: 0,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
         side: BorderSide(
-          color: Color(0xFFE2E8F0),
+          color: AppColors.ink200,
           width: 1.0,
         ),
       ),

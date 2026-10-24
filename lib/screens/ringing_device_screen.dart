@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình kích hoạt còi báo động 90dB trên thiết bị đeo của người thân.
 /// Hiển thị:
@@ -65,7 +68,7 @@ class _RingingDeviceScreenState extends State<RingingDeviceScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.orange.shade900,
+      backgroundColor: AppColors.warningDeep,
       body: SafeArea(
         child: Column(
           children: [
@@ -75,12 +78,14 @@ class _RingingDeviceScreenState extends State<RingingDeviceScreen>
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    icon: const AppIcon(AppIcons.back, color: Colors.white),
                     onPressed: _stop,
                   ),
                   const SizedBox(width: 8),
+                  const AppIcon(AppIcons.notifications, color: Colors.white, size: 18),
+                  const SizedBox(width: 10),
                   const Text(
-                    '🔔 CÒI BÁO ĐỘNG 90dB',
+                    'CÒI BÁO ĐỘNG 90dB',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -103,24 +108,30 @@ class _RingingDeviceScreenState extends State<RingingDeviceScreen>
                     return Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        // Vòng pulse ngoài
-                        Transform.scale(
-                          scale: scale,
-                          child: Container(
-                            width: 240,
-                            height: 240,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.amber.withValues(alpha: alpha),
-                            ),
-                          ),
-                        ),
-                        // Icon chuông (overlap lên trên vòng pulse)
-                        const Positioned.fill(
-                          child: Icon(
-                            Icons.notifications_active,
-                            color: Colors.white,
-                            size: 120,
+                        // Vòng pulse ngoài + icon chuông nằm chồng lên giữa vòng
+                        SizedBox(
+                          width: 240,
+                          height: 240,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Transform.scale(
+                                scale: scale,
+                                child: Container(
+                                  width: 240,
+                                  height: 240,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.butter.withValues(alpha: alpha),
+                                  ),
+                                ),
+                              ),
+                              const AppIcon(
+                                AppIcons.notifications,
+                                color: Colors.white,
+                                size: 96,
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 32),
@@ -199,7 +210,7 @@ class _RingingDeviceScreenState extends State<RingingDeviceScreen>
                 height: 70,
                 child: ElevatedButton.icon(
                   onPressed: _stop,
-                  icon: const Icon(Icons.stop_circle, size: 32),
+                  icon: const AppIcon(AppIcons.stop, size: 28),
                   label: const Text(
                     'DỪNG CÒI BÁO ĐỘNG',
                     style: TextStyle(
@@ -210,7 +221,7 @@ class _RingingDeviceScreenState extends State<RingingDeviceScreen>
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: Colors.orange.shade900,
+                    foregroundColor: AppColors.warningDeep,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),

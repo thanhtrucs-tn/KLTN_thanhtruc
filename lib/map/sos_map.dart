@@ -3,24 +3,15 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/elderly_model.dart';
-import '../utils/theme.dart';
 import 'danger_zone.dart';
 import 'map_format.dart';
 import 'map_markers.dart';
 import 'map_tiles.dart';
 import 'smooth_wheel_zoom.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
-/// Bản đồ theo dõi một người thân. Dùng chung cho mọi nơi có bản đồ trong app.
-///
-/// - `compact: true`: bản xem trước (màn chi tiết, màn cảnh báo). Không kéo/zoom
-///   được để không tranh cử chỉ cuộn với trang; màn cha tự bắt chạm để mở bản
-///   đồ đầy đủ.
-/// - `compact: false`: bản đồ đầy đủ. Zoom bằng ngón tay (hoặc con lăn chuột
-///   trên Windows), có nút đổi lớp nền và nút về vị trí.
-///
-/// Camera tự bám theo vị trí mới. Người dùng kéo bản đồ thì ngừng bám; bấm nút
-/// về vị trí để bám lại.
-///
 /// Truyền [incident] để vào chế độ SOS: marker đỏ tại vị trí sự cố, đường nét
 /// đứt từ nhà tới đó và camera canh để thấy cả hai điểm.
 class SosMap extends StatefulWidget {
@@ -58,7 +49,7 @@ class _SosMapState extends State<SosMap> {
 
   static const LatLng _vietnamCenter = LatLng(16.0, 106.3);
   static const double _followZoom = 16.5;
-  static const Color _danger = Color(0xFFDC2626);
+  static const Color _danger = AppColors.danger;
 
   ElderlyModel get _e => widget.elderly;
   bool get _sos => widget.incident != null;
@@ -142,7 +133,7 @@ class _SosMapState extends State<SosMap> {
         initialCameraFit: _frameBoth ? _fitBoth() : null,
         minZoom: 3,
         maxZoom: 19,
-        backgroundColor: const Color(0xFFE8EAE4),
+        backgroundColor: AppColors.ink100,
         interactionOptions: InteractionOptions(
           // Con lăn chuột do SmoothWheelZoom xử lý (mượt hơn nhảy từng nấc).
           flags: widget.compact
@@ -237,11 +228,11 @@ class _SosMapState extends State<SosMap> {
               Marker(
                 point: LatLng(
                   (home!.latitude + target!.latitude) / 2,
-                  (home!.longitude + target!.longitude) / 2,
+                  (home.longitude + target.longitude) / 2,
                 ),
                 width: 96,
                 height: 28,
-                child: Center(child: _DistanceChip(text: MapFormat.distance(home!, target!))),
+                child: Center(child: _DistanceChip(text: MapFormat.distance(home, target))),
               ),
             if (target != null)
               () {
@@ -294,9 +285,6 @@ class _SosMapState extends State<SosMap> {
   }
 }
 
-// ---------------------------------------------------------------------------
-
-/// Đang bám theo: nút tròn teal đặc. Đã kéo map: nút trắng có chữ để bấm bám lại.
 class _RecenterButton extends StatelessWidget {
   final bool following;
   final String label;
@@ -310,7 +298,7 @@ class _RecenterButton extends StatelessWidget {
       return Tooltip(
         message: MapFormat.tr('mapFollowing'),
         child: Material(
-          color: AppTheme.primaryTeal,
+          color: AppColors.primary,
           shape: const CircleBorder(),
           elevation: 3,
           shadowColor: Colors.black45,
@@ -320,7 +308,7 @@ class _RecenterButton extends StatelessWidget {
             child: const SizedBox(
               width: 48,
               height: 48,
-              child: Icon(Icons.my_location, color: Colors.white, size: 22),
+              child: AppIcon(AppIcons.myLocation, color: AppColors.onPrimary, size: 20),
             ),
           ),
         ),
@@ -340,14 +328,14 @@ class _RecenterButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.my_location, color: AppTheme.primaryTeal, size: 22),
+              const AppIcon(AppIcons.myLocation, color: AppColors.primaryDeep, size: 20),
               const SizedBox(width: 8),
               Text(
                 label,
                 style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w600,
-                  color: AppTheme.primaryTeal,
+                  color: AppColors.primaryDeep,
                 ),
               ),
             ],
@@ -369,12 +357,12 @@ class _ZoneLabel extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(8),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 4)],
+        boxShadow: const [BoxShadow(color: AppColors.scrim, blurRadius: 4)],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.warning_amber_rounded, size: 14, color: Color(0xFFB91C1C)),
+          const AppIcon(AppIcons.warning, size: 14, color: AppColors.dangerDeep),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
@@ -384,7 +372,7 @@ class _ZoneLabel extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: Color(0xFFB91C1C),
+                color: AppColors.dangerDeep,
               ),
             ),
           ),
@@ -405,11 +393,11 @@ class _DistanceChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(6),
-        boxShadow: const [BoxShadow(color: Color(0x40000000), blurRadius: 3)],
+        boxShadow: const [BoxShadow(color: AppColors.scrim, blurRadius: 3)],
       ),
       child: Text(
         text,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFFB91C1C)),
+        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.dangerDeep),
       ),
     );
   }
@@ -427,7 +415,7 @@ class _Attribution extends StatelessWidget {
         color: Colors.white.withValues(alpha: 0.75),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 9, color: Color(0xFF475569))),
+      child: Text(text, style: const TextStyle(fontSize: 9, color: AppColors.ink600)),
     );
   }
 }
@@ -447,18 +435,18 @@ class _WaitingGps extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.location_searching, size: compact ? 28 : 36, color: const Color(0xFF64748B)),
+              AppIcon(AppIcons.myLocation, size: compact ? 28 : 36, color: AppColors.ink500),
               const SizedBox(height: 10),
               Text(
                 MapFormat.tr('mapWaitingGps'),
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: AppColors.ink800),
               ),
               if (!compact) ...[
                 const SizedBox(height: 6),
                 Text(
                   MapFormat.tr('mapWaitingGpsDesc', {'name': name}),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF475569)),
+                  style: const TextStyle(fontSize: 13, height: 1.4, color: AppColors.ink600),
                 ),
               ],
             ],

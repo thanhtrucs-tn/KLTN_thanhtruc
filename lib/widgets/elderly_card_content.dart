@@ -4,6 +4,8 @@ import '../utils/localization.dart';
 import 'device_online_badge.dart';
 import 'elderly_avatar.dart';
 import 'vital_badge.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
 
 /// Phần nội dung hiển thị bên trong card người cao tuổi.
 class ElderlyCardContent extends StatelessWidget {
@@ -20,6 +22,23 @@ class ElderlyCardContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    // Nhãn trạng thái: nền nhạt + chữ đậm cùng tông (chữ pastel trên nền trắng không đọc được).
+    final Color pillBackground;
+    final Color pillForeground;
+    if (elderly.isOffline) {
+      pillBackground = isDark ? AppColors.ink700 : AppColors.ink100;
+      pillForeground = AppColors.mutedText(isDark);
+    } else if (elderly.status == 'critical') {
+      pillBackground = isDark ? AppColors.dangerDeep.withValues(alpha: 0.35) : AppColors.dangerSoft;
+      pillForeground = AppColors.dangerText(isDark);
+    } else if (elderly.status == 'warning') {
+      pillBackground = isDark ? AppColors.warning.withValues(alpha: 0.18) : AppColors.warning;
+      pillForeground = AppColors.warningText(isDark);
+    } else {
+      pillBackground = isDark ? AppColors.success.withValues(alpha: 0.2) : AppColors.successSoft;
+      pillForeground = AppColors.successText(isDark);
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -55,7 +74,7 @@ class ElderlyCardContent extends StatelessWidget {
                     '${Localization.translate('wearableDevice')}: ${elderly.wearableDevice}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w500),
+                    style: const TextStyle(fontSize: 13, color: AppColors.ink500, fontWeight: FontWeight.w500),
                   ),
                 ],
               ),
@@ -68,8 +87,8 @@ class ElderlyCardContent extends StatelessWidget {
           children: [
             Expanded(
               child: VitalBadge(
-                icon: Icons.favorite,
-                color: Colors.red,
+                icon: AppIcons.health,
+                color: AppColors.primaryText(isDark),
                 value: elderly.isOffline ? '--' : '${elderly.heartRate} bpm',
                 isSmall: false,
               ),
@@ -77,8 +96,8 @@ class ElderlyCardContent extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: VitalBadge(
-                icon: Icons.opacity,
-                color: Colors.blueAccent,
+                icon: AppIcons.oxygen,
+                color: AppColors.secondaryText(isDark),
                 value: elderly.isOffline ? '--' : 'SpO2: ${elderly.spo2}%',
                 isSmall: false,
               ),
@@ -86,8 +105,8 @@ class ElderlyCardContent extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: VitalBadge(
-                icon: Icons.battery_charging_full,
-                color: elderly.battery > 30 ? Colors.green : Colors.orange,
+                icon: AppIcons.battery,
+                color: elderly.battery > 30 ? AppColors.successText(isDark) : AppColors.warningText(isDark),
                 value: '${elderly.battery}%',
                 isSmall: false,
               ),
@@ -102,7 +121,7 @@ class ElderlyCardContent extends StatelessWidget {
               child: Text(
                 '${Localization.translate('lastUpdate')}: ${elderly.lastUpdated.hour}:${elderly.lastUpdated.minute.toString().padLeft(2, '0')}',
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12, color: Colors.grey, fontWeight: FontWeight.w500),
+                style: const TextStyle(fontSize: 12, color: AppColors.ink500, fontWeight: FontWeight.w500),
               ),
             ),
             const SizedBox(width: 8),
@@ -110,7 +129,7 @@ class ElderlyCardContent extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: statusDotColor.withValues(alpha: 0.1),
+                  color: pillBackground,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
@@ -119,7 +138,7 @@ class ElderlyCardContent extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.bold,
-                    color: statusDotColor,
+                    color: pillForeground,
                   ),
                 ),
               ),

@@ -1,9 +1,8 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
+import 'app_avatar.dart';
 
-/// Widget hiển thị avatar của người cao tuổi.
-/// Ưu tiên ảnh local nếu có, fallback về URL, cuối cùng là icon mặc định.
+/// Avatar của người cao tuổi. Ưu tiên ảnh local, rồi URL, cuối cùng là avatar mặc định chung.
 class ElderlyAvatar extends StatelessWidget {
   final ElderlyModel elderly;
   final double radius;
@@ -16,36 +15,13 @@ class ElderlyAvatar extends StatelessWidget {
     this.onTap,
   });
 
-  ImageProvider? _buildImageProvider() {
-    if (elderly.avatarLocalPath.isNotEmpty) {
-      final file = File(elderly.avatarLocalPath);
-      if (file.existsSync()) {
-        return FileImage(file);
-      }
-    }
-    if (elderly.avatar.isNotEmpty) {
-      return NetworkImage(elderly.avatar);
-    }
-    return null;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final image = _buildImageProvider();
-    final avatar = CircleAvatar(
+    return AppAvatar(
+      imageUrl: elderly.avatar,
+      localPath: elderly.avatarLocalPath,
       radius: radius,
-      backgroundColor: Colors.grey.shade200,
-      backgroundImage: image,
-      child: image == null
-          ? Icon(Icons.person, size: radius, color: Colors.grey)
-          : null,
-    );
-
-    if (onTap == null) return avatar;
-
-    return GestureDetector(
       onTap: onTap,
-      child: avatar,
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
 import '../utils/localization.dart';
+import '../utils/app_colors.dart';
 
 /// Badge hiển thị trạng thái thiết bị đang ONLINE hay OFFLINE.
 ///
@@ -17,12 +18,12 @@ class DeviceOnlineBadge extends StatelessWidget {
     final isOnline = !elderly.isOffline;
 
     final backgroundColor = isOnline
-        ? (isDark ? const Color(0xFF064E3B) : const Color(0xFFD1FAE5))
-        : (isDark ? const Color(0xFF374151) : const Color(0xFFF3F4F6));
+        ? (isDark ? AppColors.onlineDeep.withValues(alpha: 0.35) : AppColors.onlineSoft)
+        : (isDark ? AppColors.ink700 : AppColors.ink100);
     final textColor = isOnline
-        ? const Color(0xFF059669)
-        : (isDark ? Colors.grey.shade400 : Colors.grey.shade600);
-    final dotColor = isOnline ? const Color(0xFF10B981) : Colors.grey.shade400;
+        ? AppColors.onlineText(isDark)
+        : (isDark ? AppColors.ink400 : AppColors.ink500);
+    final dotColor = isOnline ? AppColors.online : AppColors.ink400;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -31,8 +32,8 @@ class DeviceOnlineBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: isOnline
-              ? const Color(0xFF059669).withValues(alpha: 0.3)
-              : (isDark ? Colors.grey.shade600 : Colors.grey.shade300),
+              ? AppColors.online
+              : (isDark ? AppColors.ink500 : AppColors.ink300),
         ),
       ),
       child: Row(

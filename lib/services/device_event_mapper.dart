@@ -22,7 +22,7 @@ class DeviceEventMapper {
     return base + (relativeId.abs() % 100000);
   }
 
-  /// Parse payload từ backend thành Map<String, dynamic> an toàn.
+  /// Parse payload từ backend thành `Map<String, dynamic>` an toàn.
   static Map<String, dynamic>? asMap(dynamic value) {
     if (value is Map<String, dynamic>) return value;
     if (value is Map) {

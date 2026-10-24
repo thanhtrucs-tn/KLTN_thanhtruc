@@ -36,16 +36,24 @@ class _SmoothWheelZoomState extends State<SmoothWheelZoom> with SingleTickerProv
   /// Mức zoom đổi trên mỗi pixel lăn (một nấc chuột ~100px ≈ 0.4 mức zoom).
   static const double _zoomPerPixel = 0.004;
 
-  late final AnimationController _anim = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 220),
-  )..addListener(_tick);
+  // Tạo trong initState (không dùng khởi tạo lười): nếu người dùng chưa lăn chuột lần nào thì
+  // dispose() sẽ chạm vào _anim lần đầu và tạo ticker trên widget đã bị gỡ khỏi cây → lỗi assertion.
+  late final AnimationController _anim;
 
   MapCamera? _start;
   // flutter_map 7 dùng Point<double> (pixel tính từ góc trên-trái bản đồ).
   Point<double> _anchor = const Point(0, 0);
   double _from = 0;
   double _to = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _anim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    )..addListener(_tick);
+  }
 
   @override
   void dispose() {

@@ -88,8 +88,21 @@ class AppState extends ChangeNotifier {
   // --- TÀI KHOẢN & HỒ SƠ ---
 
   /// Đặt tài khoản sau đăng nhập: lưu JWT, set profile, tải relatives + alerts.
-  Future<void> setCurrentAccount(UserProfile profile, String token) async {
-    await TokenStorage.saveToken(token);
+  ///
+  /// [remember] = true thì token được ghi bền qua các lần khởi động app;
+  /// false thì token chỉ sống trong phiên hiện tại.
+  Future<void> setCurrentAccount(
+    UserProfile profile,
+    String token, {
+    bool remember = false,
+  }) async {
+    await TokenStorage.saveToken(token, persist: remember);
+    await restoreSession(profile);
+  }
+
+  /// Khôi phục phiên đã lưu (dùng khi app khởi động lại): chỉ áp dụng profile,
+  /// không ghi đè token vì token đã có sẵn trong [TokenStorage].
+  Future<void> restoreSession(UserProfile profile) async {
     _currentAccountId = profile.email;
     _userProfile = profile;
     await _loadAvatarLocalPath();
@@ -129,22 +142,32 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Cập nhật đường dẫn ảnh đại diện local (lưu trong SharedPreferences).
-  Future<bool> updateUserAvatarLocalPath(String path) async {
-    if (path.isEmpty) return false;
-    _userProfile = _userProfile.copyWith(avatarLocalPath: path);
-    final p = await SharedPreferences.getInstance();
-    await p.setString(_userAvatarLocalKey, path);
-    notifyListeners();
-    return true;
+  /// Upload ảnh đại diện tài khoản lên server (PUT /api/auth/avatar). Server là nguồn
+  /// chuẩn nên ảnh còn nguyên sau khi đăng xuất / đổi máy; cache đường dẫn local bị xóa.
+  Future<bool> updateUserAvatar(String localPath) async {
+    if (localPath.isEmpty) return false;
+    try {
+      final profile = await AuthService.instance.uploadAvatar(localPath);
+      _userProfile = profile.copyWith(avatarLocalPath: '');
+      final p = await SharedPreferences.getInstance();
+      await p.remove(_userAvatarLocalKey);
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Lỗi upload ảnh đại diện: $e');
+      return false;
+    }
   }
 
-  static const _userAvatarLocalKey = 'user_avatar_local';
+  /// Mỗi tài khoản một khóa riêng: đăng nhập tài khoản khác trên cùng máy
+  /// không được thấy ảnh đại diện local của tài khoản trước.
+  String get _userAvatarLocalKey => 'user_avatar_local_${_currentAccountId ?? ''}';
 
   Future<void> _loadAvatarLocalPath() async {
     final p = await SharedPreferences.getInstance();
     final path = p.getString(_userAvatarLocalKey);
-    if (path != null && path.isNotEmpty) {
+    // Ảnh trên server là nguồn chuẩn; chỉ dùng ảnh local cũ khi server chưa có ảnh.
+    if (path != null && path.isNotEmpty && _userProfile.avatarUrl.isEmpty) {
       _userProfile = _userProfile.copyWith(avatarLocalPath: path);
     }
   }
@@ -157,8 +180,9 @@ class AppState extends ChangeNotifier {
       await _applyRelAvatarCache();
       _recomputeStatus();
     } catch (e) {
+      // Giữ danh sách đang có: lỗi mạng thoáng qua không được làm trống màn hình
+      // (các màn chi tiết đang mở vẫn cần người thân đó).
       debugPrint('Lỗi tải relatives: $e');
-      _relatives = [];
     }
     notifyListeners();
   }
@@ -321,7 +345,6 @@ class AppState extends ChangeNotifier {
       _recomputeStatus();
     } catch (e) {
       debugPrint('Lỗi tải alerts: $e');
-      _alerts = [];
     }
     notifyListeners();
   }
@@ -377,6 +400,31 @@ class AppState extends ChangeNotifier {
       if (!_alerts[i].read) _alerts[i] = _alerts[i].copyWith(read: true);
     }
     notifyListeners();
+  }
+
+  /// Xác nhận toàn bộ alert chưa xử lý. Backend chưa có endpoint gộp nên gọi
+  /// PATCH /api/alerts/:id/acknowledge cho từng alert. Trả về số alert lỗi.
+  Future<int> acknowledgeAllAlerts() async {
+    final pending = _alerts.where((a) => !a.acknowledged).map((a) => a.id).toList();
+    if (pending.isEmpty) return 0;
+    final results = await Future.wait(pending.map((id) async {
+      try {
+        await AlertsApiService.instance.acknowledge(id);
+        return id;
+      } catch (_) {
+        return null;
+      }
+    }));
+    final done = results.whereType<String>().toSet();
+    for (int i = 0; i < _alerts.length; i++) {
+      if (done.contains(_alerts[i].id)) {
+        _alerts[i] = _alerts[i].copyWith(acknowledged: true, read: true);
+      }
+    }
+    if (_activeAlert != null && done.contains(_activeAlert!.id)) _activeAlert = null;
+    _recomputeStatus();
+    notifyListeners();
+    return pending.length - done.length;
   }
 
   /// Kích hoạt SOS thủ công (POST /api/alerts type=sos).

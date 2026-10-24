@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'profile_avatar.dart';
+import '../utils/app_colors.dart';
 
 /// Header hiển thị avatar lớn, tên, tuổi, địa chỉ và trạng thái.
 class ProfileHeader extends StatelessWidget {
@@ -34,7 +35,6 @@ class ProfileHeader extends StatelessWidget {
               avatarUrl: avatarUrl,
               avatarLocalPath: avatarLocalPath ?? '',
               radius: 44,
-              backgroundColor: Colors.grey.shade200,
             ),
             Container(
               width: 16,
@@ -42,7 +42,7 @@ class ProfileHeader extends StatelessWidget {
               decoration: BoxDecoration(
                 color: statusColor,
                 shape: BoxShape.circle,
-                border: Border.all(color: isDark ? const Color(0xFF0F172A) : Colors.white, width: 2),
+                border: Border.all(color: isDark ? AppColors.ink900 : Colors.white, width: 2),
               ),
             ),
           ],
@@ -53,7 +53,7 @@ class ProfileHeader extends StatelessWidget {
         if (age != null || address != null)
           Text(
             '${age ?? ''}${age != null && address != null ? ' • ' : ''}${address ?? ''}',
-            style: TextStyle(fontSize: 14, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600, fontWeight: FontWeight.w500),
+            style: TextStyle(fontSize: 14, color: isDark ? AppColors.ink400 : AppColors.ink500, fontWeight: FontWeight.w500),
           ),
         const SizedBox(height: 8),
         Container(

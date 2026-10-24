@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart' show XFile;
 
 import 'device_event_mapper.dart';
 import 'token_storage.dart';
@@ -67,6 +68,7 @@ class ApiClient {
 
   /// Upload tệp (multipart/form-data) tới backend. Dùng cho ảnh đại diện.
   /// [filePath] là đường dẫn file local; backend nhận field [fileField] (mặc định "avatar").
+  /// Giống get/post/put: trả về phần `data` của envelope, không phải cả envelope.
   Future<Map<String, dynamic>> uploadMultipart(
     String path, {
     required String filePath,
@@ -79,10 +81,27 @@ class ApiClient {
     if (token != null && token.isNotEmpty) {
       req.headers['Authorization'] = 'Bearer $token';
     }
-    req.files.add(await http.MultipartFile.fromPath(fileField, filePath));
+    // Đọc bằng XFile (có cả trên web, nơi filePath là blob URL) rồi gửi dạng bytes,
+    // vì MultipartFile.fromPath dùng dart:io nên không chạy được trên web.
+    final bytes = await XFile(filePath).readAsBytes();
+    req.files.add(http.MultipartFile.fromBytes(
+      fileField,
+      bytes,
+      filename: 'avatar${_imageExtension(bytes)}',
+    ));
     final streamed = await _client.send(req).timeout(const Duration(seconds: 60));
     final res = await http.Response.fromStream(streamed);
-    return _parse(res, path: path);
+    final body = _parse(res, path: path);
+    return (body['data'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+  }
+
+  /// Đoán đuôi ảnh từ vài byte đầu: backend nhận ảnh dựa vào đuôi tên file khi
+  /// trình duyệt/máy không gửi kèm loại file.
+  String _imageExtension(List<int> b) {
+    if (b.length > 3 && b[0] == 0x89 && b[1] == 0x50) return '.png';
+    if (b.length > 3 && b[0] == 0x47 && b[1] == 0x49) return '.gif';
+    if (b.length > 11 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) return '.webp';
+    return '.jpg';
   }
 
   Future<Map<String, dynamic>> _send(

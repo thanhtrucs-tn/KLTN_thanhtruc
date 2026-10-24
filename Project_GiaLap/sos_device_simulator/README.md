@@ -81,7 +81,7 @@ flutter doctor
 ### 2. Clone / mở project
 
 ```bash
-cd "D:\App Mobile\flutter_application_1\Project_GiaLap\sos_device_simulator"
+cd "D:\App Mobile\KLTN_thanhtruc\Project_GiaLap\sos_device_simulator"
 ```
 
 ### 3. Cài đặt dependencies

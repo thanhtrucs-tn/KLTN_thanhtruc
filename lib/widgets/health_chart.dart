@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
+import '../utils/app_colors.dart';
 
 /// Widget hiển thị sóng điện tâm đồ ECG động mô phỏng nhịp tim
 class HealthChart extends StatefulWidget {
@@ -11,7 +12,7 @@ class HealthChart extends StatefulWidget {
     super.key,
     required this.bpm,
     required this.isOffline,
-    this.waveColor = const Color(0xFF10B981), // Mặc định xanh lá
+    this.waveColor = AppColors.successDeep, // Mặc định xanh lá
   });
 
   @override
@@ -55,9 +56,9 @@ class _HealthChartState extends State<HealthChart> with SingleTickerProviderStat
       height: 90,
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.04),
+        color: Colors.black.withValues(alpha: 0.04),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.black.withOpacity(0.08)),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.08)),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
@@ -96,7 +97,7 @@ class EcgPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = isOffline ? Colors.grey.shade400 : waveColor
+      ..color = isOffline ? AppColors.ink400 : waveColor
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
       ..strokeCap = StrokeCap.round
@@ -104,7 +105,7 @@ class EcgPainter extends CustomPainter {
 
     // Vẽ lưới nền mờ (như giấy ghi điện tâm đồ)
     final gridPaint = Paint()
-      ..color = waveColor.withOpacity(0.08)
+      ..color = waveColor.withValues(alpha: 0.08)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.5;
 
@@ -136,8 +137,6 @@ class EcgPainter extends CustomPainter {
       path.moveTo(0, centerY);
       
       for (double x = 0; x < width; x++) {
-        // Tọa độ phase của sóng tại điểm x (từ 0 đến 2*pi)
-        double phase = (x / width * 3) - (progress * 2 * pi);
         // Lấy phần dư để sóng lặp lại tuần hoàn
         double normX = (x / width - progress) % 1.0;
         

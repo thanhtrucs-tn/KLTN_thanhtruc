@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
 import '../utils/app_state.dart';
 import '../utils/localization.dart';
+import '../utils/app_colors.dart';
 
 /// Hộp thoại xác nhận xóa người thân khỏi danh sách theo dõi.
 ///
@@ -47,7 +48,7 @@ class _DeleteRelativeConfirmationDialogState extends State<DeleteRelativeConfirm
           content: Text(
             '${Localization.translate('deleteRelativeSuccess')}: ${widget.elderly.name}',
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.successDeep,
           duration: const Duration(seconds: 3),
         ),
       );
@@ -57,7 +58,7 @@ class _DeleteRelativeConfirmationDialogState extends State<DeleteRelativeConfirm
           content: Text(
             '${Localization.translate('deleteRelativeFailed')}: ${widget.elderly.name}',
           ),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
           duration: const Duration(seconds: 3),
         ),
       );

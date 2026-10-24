@@ -1,22 +1,21 @@
+import 'dart:io' show Platform;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/entities/operation_result.dart';
 import '../providers/device_status_notifier.dart';
 import '../providers/providers.dart';
-import '../widgets/battery_slider_card.dart';
 import '../widgets/device_info_card.dart';
 import '../widgets/device_identity_editor.dart';
 import '../widgets/function_button_grid.dart';
-import '../widgets/heart_rate_slider_card.dart';
+import '../widgets/hardware_trigger_tile.dart';
 import '../widgets/online_switch_tile.dart';
 import '../widgets/sos_button.dart';
 
-/// Main screen of the SOS Device Simulator.
-///
-/// Displays the device info card, the large SOS button, simulator
-/// controls, sliders, and the online/offline switch. Shows Snackbar
-/// feedback for every backend operation.
+
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -27,16 +26,69 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _booted = false;
 
+  /// Foreground service chỉ có trên Android.
+  final bool _supportsHardwareTrigger = !kIsWeb && Platform.isAndroid;
+  bool _hardwareTriggerOn = false;
+  bool _hardwareTriggerBusy = false;
+
   @override
   void initState() {
     super.initState();
+    if (_supportsHardwareTrigger) {
+      ref.read(sosTriggerServiceProvider).init();
+      FlutterForegroundTask.addTaskDataCallback(_onTaskData);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+  }
+
+  @override
+  void dispose() {
+    if (_supportsHardwareTrigger) {
+      FlutterForegroundTask.removeTaskDataCallback(_onTaskData);
+    }
+    super.dispose();
   }
 
   Future<void> _bootstrap() async {
     if (_booted) return;
     _booted = true;
     await ref.read(deviceStatusNotifierProvider.notifier).bootstrap();
+    if (_supportsHardwareTrigger) {
+      // Service có thể vẫn đang chạy từ lần mở app trước.
+      final running = await ref.read(sosTriggerServiceProvider).isRunning;
+      if (mounted) setState(() => _hardwareTriggerOn = running);
+    }
+  }
+
+  /// Kết quả SOS do service gửi lên (xem SosTaskHandler._result).
+  void _onTaskData(Object data) {
+    if (data is! Map || data['type'] != 'sosResult') return;
+    ref.read(deviceStatusNotifierProvider.notifier).showHardwareTriggerResult(
+          success: data['success'] == true,
+          message: data['message'] as String? ?? '',
+        );
+  }
+
+  Future<void> _setHardwareTrigger(bool enable) async {
+    final service = ref.read(sosTriggerServiceProvider);
+    setState(() => _hardwareTriggerBusy = true);
+    String? error;
+    if (enable) {
+      error = await service.start();
+    } else {
+      await service.stop();
+    }
+    final running = await service.isRunning;
+    if (!mounted) return;
+    setState(() {
+      _hardwareTriggerBusy = false;
+      _hardwareTriggerOn = running;
+    });
+    if (error != null) {
+      ref
+          .read(deviceStatusNotifierProvider.notifier)
+          .showHardwareTriggerResult(success: false, message: error);
+    }
   }
 
   @override
@@ -72,25 +124,22 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     const SizedBox(height: 16),
                     FunctionButtonGrid(
                       onFallSimulated: notifier.sendFallEvent,
-                      onHeartRateAlert: () => notifier.sendEvent('HEART_RATE_ALERT'),
                       onOfflineSimulated: notifier.simulateOffline,
                       onSendLocation: notifier.sendCurrentLocation,
                     ),
                     const SizedBox(height: 16),
-                    BatterySliderCard(
-                      batteryPercent: status.batteryPercent,
-                      onChanged: (value) => notifier.setBattery(value.toInt()),
-                    ),
-                    const SizedBox(height: 12),
-                    HeartRateSliderCard(
-                      heartRateBpm: status.heartRateBpm,
-                      onChanged: (value) => notifier.setHeartRate(value.toInt()),
-                    ),
-                    const SizedBox(height: 12),
                     OnlineSwitchTile(
                       isOnline: status.isOnline,
                       onChanged: notifier.setOnline,
                     ),
+                    if (_supportsHardwareTrigger) ...[
+                      const SizedBox(height: 12),
+                      HardwareTriggerTile(
+                        isEnabled: _hardwareTriggerOn,
+                        isBusy: _hardwareTriggerBusy,
+                        onChanged: _setHardwareTrigger,
+                      ),
+                    ],
                   ],
                 ),
               ),

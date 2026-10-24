@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// Grid of four simulator function buttons below the SOS button.
+/// Grid of simulator function buttons below the SOS button.
 class FunctionButtonGrid extends StatelessWidget {
   final VoidCallback onFallSimulated;
-  final VoidCallback onHeartRateAlert;
   final VoidCallback onOfflineSimulated;
   final VoidCallback onSendLocation;
 
   const FunctionButtonGrid({
     super.key,
     required this.onFallSimulated,
-    required this.onHeartRateAlert,
     required this.onOfflineSimulated,
     required this.onSendLocation,
   });
@@ -30,12 +28,6 @@ class FunctionButtonGrid extends StatelessWidget {
           icon: Icons.warning,
           color: Colors.orange,
           onPressed: onFallSimulated,
-        ),
-        _buildButton(
-          label: 'Giả lập nhịp tim bất thường',
-          icon: Icons.heart_broken,
-          color: Colors.purple,
-          onPressed: onHeartRateAlert,
         ),
         _buildButton(
           label: 'Giả lập mất kết nối',

@@ -60,10 +60,34 @@ class AuthService {
     final body = <String, dynamic>{};
     if (name != null) body['name'] = name;
     if (phone != null) body['phone'] = phone;
-    if (avatarUrl != null) body['avatarUrl'] = avatarUrl;
+    if (avatarUrl != null) body['avatarUrl'] = _toRelativeUrl(avatarUrl);
     final data = await ApiClient.instance.put('/api/auth/profile', body: body)
         as Map<String, dynamic>;
     return _toProfile(data);
+  }
+
+  /// Upload ảnh đại diện tài khoản (multipart PUT /api/auth/avatar).
+  /// Trả về profile có `avatarUrl` trỏ tới file đã lưu trên server.
+  Future<UserProfile> uploadAvatar(String localPath) async {
+    final data = await ApiClient.instance.uploadMultipart(
+      '/api/auth/avatar',
+      filePath: localPath,
+    );
+    return _toProfile(data);
+  }
+
+  /// Backend lưu avatar dạng tương đối `/uploads/...`; ghép base URL của client để hiển thị.
+  String _toAbsoluteUrl(String url) {
+    if (url.isEmpty) return '';
+    if (url.startsWith('/')) return '${ApiClient.instance.baseUrl}$url';
+    return url;
+  }
+
+  /// Ngược lại của [_toAbsoluteUrl], để không lưu host vào DB.
+  String _toRelativeUrl(String url) {
+    final base = ApiClient.instance.baseUrl;
+    if (base.isNotEmpty && url.startsWith('$base/')) return url.substring(base.length);
+    return url;
   }
 
   UserProfile _toProfile(Map<String, dynamic> user) {
@@ -72,7 +96,7 @@ class AuthService {
       name: (user['name'] ?? '').toString(),
       email: (user['email'] ?? '').toString(),
       phone: (user['phone'] ?? '').toString(),
-      avatarUrl: (user['avatarUrl'] ?? '').toString(),
+      avatarUrl: _toAbsoluteUrl((user['avatarUrl'] ?? '').toString()),
       avatarLocalPath: '',
     );
   }

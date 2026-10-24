@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../utils/app_state.dart';
 import '../widgets/profile_avatar.dart';
 import '../screens/profile_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Widget hiển thị thông tin người dùng giám sát và trạng thái thiết bị của người cao tuổi ở đầu trang chủ.
 class HomeUserHeader extends StatelessWidget {
@@ -27,10 +30,10 @@ class HomeUserHeader extends StatelessWidget {
         return Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+            color: isDark ? AppColors.ink800 : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+              color: isDark ? AppColors.ink800 : AppColors.ink200,
               width: 1,
             ),
           ),
@@ -72,7 +75,7 @@ class HomeUserHeader extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
-                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                            color: isDark ? AppColors.ink400 : AppColors.ink500,
                             fontWeight: FontWeight.w500,
                           ),
                         ),
@@ -84,16 +87,16 @@ class HomeUserHeader extends StatelessWidget {
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF0F766E).withValues(alpha: 0.1),
+                        color: isDark ? AppColors.primary.withValues(alpha: 0.16) : AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
-                            Icons.sensors_rounded,
-                            color: Color(0xFF0F766E),
-                            size: 16,
+                          AppIcon(
+                            AppIcons.sensor,
+                            color: AppColors.primaryText(isDark),
+                            size: 14,
                           ),
                           const SizedBox(width: 6),
                           Flexible(
@@ -101,8 +104,8 @@ class HomeUserHeader extends StatelessWidget {
                               '$onlineCount/$totalCount online',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF0F766E),
+                              style: TextStyle(
+                                color: AppColors.primaryText(isDark),
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),

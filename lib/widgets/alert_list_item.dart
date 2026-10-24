@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../models/alert_model.dart';
 import '../utils/localization.dart';
-import '../utils/theme.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Một dòng cảnh báo trong danh sách lịch sử.
 ///
@@ -32,7 +34,11 @@ class AlertListItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final color = alert.urgency == 'critical' ? Colors.red : Colors.orange;
+    final isCritical = alert.urgency == 'critical';
+    // Nguy hiểm: đỏ; cần chú ý: vàng. Vòng tròn icon dùng nền pastel + icon đậm để rõ nét.
+    final color = isCritical ? AppColors.danger : AppColors.warningStrong;
+    final iconBackground = isCritical ? AppColors.dangerSoft : AppColors.warning;
+    final iconColor = isCritical ? AppColors.dangerDeep : AppColors.warningDeep;
 
     final card = Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -40,11 +46,11 @@ class AlertListItem extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
-          color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+          color: isDark ? AppColors.ink800 : AppColors.ink200,
           width: 1,
         ),
       ),
-      color: isDark ? const Color(0xFF1E293B) : Colors.white,
+      color: isDark ? AppColors.ink800 : Colors.white,
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
@@ -54,11 +60,11 @@ class AlertListItem extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 22,
-                backgroundColor: color.withValues(alpha: 0.1),
-                child: Icon(
-                  alert.urgency == 'critical' ? Icons.error_rounded : Icons.warning_rounded,
-                  color: color,
-                  size: 24,
+                backgroundColor: iconBackground,
+                child: AppIcon(
+                  isCritical ? AppIcons.error : AppIcons.warning,
+                  color: iconColor,
+                  size: 22,
                 ),
               ),
               const SizedBox(width: 14),
@@ -77,7 +83,7 @@ class AlertListItem extends StatelessWidget {
                       '${alert.elderlyName} • ${alert.locationName}',
                       style: TextStyle(
                         fontSize: 13,
-                        color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                        color: isDark ? AppColors.ink400 : AppColors.ink500,
                         fontWeight: FontWeight.w500,
                       ),
                       maxLines: 1,
@@ -91,8 +97,8 @@ class AlertListItem extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                   decoration: BoxDecoration(
-                    // Đã xử lý dùng teal chủ đạo của app (không thêm màu xanh lá thứ ba).
-                    color: alert.acknowledged ? AppTheme.primaryTeal.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
+                    // Đã xử lý dùng màu chủ đạo của app (không thêm màu thứ ba).
+                    color: alert.acknowledged ? AppColors.primaryDeep.withValues(alpha: 0.1) : AppColors.danger.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -104,8 +110,8 @@ class AlertListItem extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.bold,
                       color: alert.acknowledged
-                          ? (isDark ? AppTheme.secondaryTeal : AppTheme.primaryTeal)
-                          : Colors.red,
+                          ? (isDark ? AppColors.primary : AppColors.primaryDeep)
+                          : AppColors.dangerText(isDark),
                     ),
                   ),
                 ),
@@ -130,14 +136,14 @@ class AlertListItem extends StatelessWidget {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF334155) : Colors.grey.shade100,
+                color: isDark ? AppColors.ink700 : AppColors.ink100,
                 borderRadius: const BorderRadius.only(
                   topRight: Radius.circular(16),
                   bottomLeft: Radius.circular(8),
                 ),
                 border: Border(
-                  bottom: BorderSide(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
-                  left: BorderSide(color: isDark ? Colors.grey.shade700 : Colors.grey.shade300),
+                  bottom: BorderSide(color: isDark ? AppColors.ink600 : AppColors.ink300),
+                  left: BorderSide(color: isDark ? AppColors.ink600 : AppColors.ink300),
                 ),
               ),
               child: Text(
@@ -145,7 +151,7 @@ class AlertListItem extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.bold,
-                  color: isDark ? Colors.grey.shade300 : Colors.grey.shade700,
+                  color: isDark ? AppColors.ink300 : AppColors.ink600,
                 ),
               ),
             ),

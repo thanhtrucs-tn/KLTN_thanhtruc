@@ -7,6 +7,9 @@ import '../utils/localization.dart';
 import '../widgets/big_button.dart';
 import '../map/map_preview_card.dart';
 import 'map_view_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình thông báo đẩy khẩn cấp khi xảy ra sự cố SOS
 class AlertDetailScreen extends StatefulWidget {
@@ -52,7 +55,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Xác nhận thất bại, vui lòng thử lại'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -69,7 +72,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
       builder: (context) => AlertDialog(
         title: Row(
           children: [
-            const Icon(Icons.phone, color: Colors.green),
+            const AppIcon(AppIcons.phone, color: AppColors.primaryDeep),
             const SizedBox(width: 8),
             const Text('Cuộc gọi SOS Care'),
           ],
@@ -85,13 +88,13 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value) {
+  Widget _buildInfoRow(FaIconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: Colors.white70, size: 18),
+          AppIcon(icon, color: Colors.white70, size: 16),
           const SizedBox(width: 8),
           Text(
             '$label: ',
@@ -113,7 +116,13 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
   @override
   Widget build(BuildContext context) {
     final state = AppState();
-    final relative = state.relatives.firstWhere((e) => e.id == widget.alert.elderlyId);
+    final relative = state.relatives.where((e) => e.id == widget.alert.elderlyId).firstOrNull;
+    if (relative == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('Không tìm thấy người thân')),
+      );
+    }
 
     // PopScope: cho phép bấm Back hệ thống (Android/Windows desktop) để thoát.
     // Trên desktop không có nút back vật lý, nên nếu chỉ dựa vào nút "Đã xử lý"
@@ -132,8 +141,8 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
         builder: (context, child) {
           // Nhấp nháy màu đỏ mờ/rực rỡ làm màu nền khẩn cấp
           final pulseColor = Color.lerp(
-            Colors.red.shade900.withOpacity(0.95),
-            Colors.red.shade600,
+            AppColors.dangerDeep,
+            AppColors.danger,
             _blinkController.value,
           );
 
@@ -151,7 +160,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                 child: Row(
                   children: [
-                    const Icon(Icons.warning_amber_rounded, color: Colors.white, size: 30),
+                    const AppIcon(AppIcons.warning, color: Colors.white, size: 30),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -166,10 +175,10 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                       ),
                     ),
                     IconButton(
-                      icon: Icon(
-                        _soundMuted ? Icons.volume_off : Icons.volume_up,
+                      icon: AppIcon(
+                        _soundMuted ? AppIcons.volumeOff : AppIcons.volumeOn,
                         color: Colors.white,
-                        size: 28,
+                        size: 24,
                       ),
                       onPressed: () {
                         setState(() {
@@ -180,7 +189,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                     // NÚT ĐÓNG (X) — luôn hiển thị ở góc trên cùng để user
                     // có thể thoát ngay cả khi không scroll xuống thấy được nút "Đã xử lý".
                     IconButton(
-                      icon: const Icon(Icons.close, color: Colors.white, size: 28),
+                      icon: const AppIcon(AppIcons.close, color: Colors.white, size: 24),
                       tooltip: 'Đóng',
                       onPressed: _confirmAndClose,
                     ),
@@ -198,20 +207,29 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                       Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.15),
+                          color: Colors.white.withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(color: Colors.white30),
                         ),
                         child: Column(
                           children: [
-                            const Text(
-                              '⚠️ CẢNH BÁO SỰ CỐ KHẨN CẤP ⚠️',
-                              style: TextStyle(
-                                color: Colors.yellow,
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              textAlign: TextAlign.center,
+                            const Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                AppIcon(AppIcons.warning, color: AppColors.butter, size: 16),
+                                SizedBox(width: 8),
+                                Flexible(
+                                  child: Text(
+                                    'CẢNH BÁO SỰ CỐ KHẨN CẤP',
+                                    style: TextStyle(
+                                      color: AppColors.butter,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 8),
                             Text(
@@ -228,23 +246,29 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                             const SizedBox(height: 8),
 
                             // Các dòng chi tiết
-                            _buildInfoRow(Icons.person, 'Người thân', widget.alert.elderlyName),
-                            _buildInfoRow(Icons.access_time, 'Thời gian', '${widget.alert.time.hour}:${widget.alert.time.minute.toString().padLeft(2, '0')} (${widget.alert.time.day}/${widget.alert.time.month})'),
-                            _buildInfoRow(Icons.location_on, 'Vị trí sự cố', '${widget.alert.latitude.toStringAsFixed(5)}, ${widget.alert.longitude.toStringAsFixed(5)}'),
-                            _buildInfoRow(Icons.watch, 'Thiết bị đeo', relative.wearableDevice),
+                            _buildInfoRow(AppIcons.user, 'Người thân', widget.alert.elderlyName),
+                            _buildInfoRow(AppIcons.time, 'Thời gian', '${widget.alert.time.hour}:${widget.alert.time.minute.toString().padLeft(2, '0')} (${widget.alert.time.day}/${widget.alert.time.month})'),
+                            _buildInfoRow(AppIcons.location, 'Vị trí sự cố', '${widget.alert.latitude.toStringAsFixed(5)}, ${widget.alert.longitude.toStringAsFixed(5)}'),
+                            _buildInfoRow(AppIcons.wearable, 'Thiết bị đeo', relative.wearableDevice),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
 
                       // Bản đồ dẫn đường khẩn cấp
-                      const Text(
-                        '🗺️ BẢN ĐỒ CHỈ ĐƯỜNG CỨU HỘ',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                        ),
+                      const Row(
+                        children: [
+                          AppIcon(AppIcons.map, color: Colors.white, size: 14),
+                          SizedBox(width: 8),
+                          Text(
+                            'BẢN ĐỒ CHỈ ĐƯỜNG CỨU HỘ',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       MapPreviewCard(
@@ -272,11 +296,11 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                                 // Lấy SĐT từ chuỗi "Tên: SĐT" (phần tử thứ 2 của record).
                                 ElderlyModel.splitContact(relative.emergencyContacts.first).$2,
                               ),
-                              icon: const Icon(Icons.phone),
+                              icon: const AppIcon(AppIcons.phone),
                               label: const Text('Gọi người thân'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                foregroundColor: Colors.white,
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: AppColors.onPrimary,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -292,11 +316,11 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
                                     ? ElderlyModel.splitContact(relative.emergencyContacts[1]).$2
                                     : '115',
                               ),
-                              icon: const Icon(Icons.emergency_share),
+                              icon: const AppIcon(AppIcons.shareLocation),
                               label: const Text('Gọi cứu hộ (115)'),
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.amber.shade700,
-                                foregroundColor: Colors.white,
+                                backgroundColor: AppColors.butter,
+                                foregroundColor: AppColors.onWarning,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                                 textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -316,13 +340,13 @@ class _AlertDetailScreenState extends State<AlertDetailScreen> with SingleTicker
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.25),
+                  color: Colors.black.withValues(alpha: 0.25),
                   border: const Border(top: BorderSide(color: Colors.white24)),
                 ),
                 child: BigButton(
                   label: Localization.translate('confirmAlert'),
-                  icon: Icons.check_circle_outline,
-                  color: const Color.fromARGB(255, 180, 0, 0),
+                  icon: AppIcons.checkCircle,
+                  color: AppColors.dangerDeep,
                   fontSize: 18,
                   iconSize: 32,
                   height: 64,

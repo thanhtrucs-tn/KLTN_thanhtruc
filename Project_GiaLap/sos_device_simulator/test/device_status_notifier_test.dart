@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sos_device_simulator/core/constants/app_constants.dart';
 import 'package:sos_device_simulator/core/errors/failure.dart';
+import 'package:sos_device_simulator/features/sos_simulator/application/services/battery_service.dart';
 import 'package:sos_device_simulator/features/sos_simulator/application/services/location_service.dart';
 import 'package:sos_device_simulator/features/sos_simulator/domain/entities/operation_result.dart';
 import 'package:sos_device_simulator/features/sos_simulator/domain/repositories/sos_simulator_repository.dart';
@@ -70,7 +74,6 @@ class FakeRepository implements SosSimulatorRepository {
     required DateTime timestamp,
     required int batteryPercent,
     required bool isOnline,
-    required int heartRateBpm,
   }) async {
     calls.add('updateStatus:$isOnline');
     return result;
@@ -100,17 +103,41 @@ class FakeLocationService implements LocationService {
   }
 }
 
+/// Pin giả: test điều khiển mức pin và sự kiện cắm / rút sạc.
+class FakeBatteryService implements BatteryService {
+  int? level;
+  final stateChanges = StreamController<void>.broadcast();
+
+  FakeBatteryService(this.level);
+
+  @override
+  Future<int?> getLevel() async => level;
+
+  @override
+  Stream<void> get onStateChanged => stateChanges.stream;
+}
+
 void main() {
+  // Notifier lưu mã thiết bị / trạng thái Online qua SharedPreferences
+  // (DeviceIdentityStorage), nên test cần binding + bộ nhớ giả.
+  TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
+
   late FakeRepository repository;
   late FakeLocationService locationService;
+  late FakeBatteryService battery;
   late DeviceStatusNotifier notifier;
 
   setUp(() {
     repository = FakeRepository();
     locationService = FakeLocationService();
+    battery = FakeBatteryService(80);
+    SharedPreferences.setMockInitialValues({});
     notifier = DeviceStatusNotifier(
       repository: repository,
       locationService: locationService,
+      batteryService: battery,
+      batterySyncInterval: const Duration(milliseconds: 100),
     );
   });
 
@@ -118,49 +145,62 @@ void main() {
     notifier.dispose();
   });
 
-  test('setBattery updates state and debounces repository call', () async {
-    notifier.setBattery(80);
+  test('bootstrap reads the real phone battery and reports it', () async {
+    await notifier.bootstrap();
+
     expect(notifier.state.batteryPercent, 80);
-
-    // Wait for debounce delay.
-    await Future.delayed(AppConstants.batteryDebounceDelay + const Duration(milliseconds: 50));
-
-    expect(repository.calls, contains('updateBattery:80'));
-  });
-
-  test('heart rate above threshold triggers HEART_RATE_ALERT when online', () async {
-    notifier.setHeartRate(120);
-    await Future.delayed(const Duration(milliseconds: 100));
-
-    expect(repository.calls, contains('sendEvent:HEART_RATE_ALERT'));
-  });
-
-  test('setHeartRate pushes status to backend when online (debounced)', () async {
-    // Below the alert threshold so only the debounced status push fires.
-    notifier.setHeartRate(75);
-    expect(notifier.state.heartRateBpm, 75);
-
-    await Future.delayed(
-      AppConstants.heartRateDebounceDelay + const Duration(milliseconds: 50),
-    );
-
     expect(repository.calls, contains('updateStatus:true'));
-    expect(repository.calls, isNot(contains('sendEvent:HEART_RATE_ALERT')));
   });
 
-  test('setHeartRate does not push status while offline', () async {
-    notifier.setOnline(false);
-    // Drain the presence report triggered by setOnline(false).
-    await Future.delayed(const Duration(milliseconds: 50));
+  test('battery change on the phone is sent to the backend', () async {
+    await notifier.bootstrap();
     repository.calls.clear();
 
-    notifier.setHeartRate(90);
-    await Future.delayed(
-      AppConstants.heartRateDebounceDelay + const Duration(milliseconds: 50),
-    );
+    battery.level = 79;
+    await Future.delayed(const Duration(milliseconds: 250));
 
-    expect(repository.calls, isNot(contains('updateStatus:true')));
-    expect(repository.calls, isNot(contains('sendEvent:HEART_RATE_ALERT')));
+    expect(notifier.state.batteryPercent, 79);
+    expect(repository.calls, contains('updateBattery:79'));
+  });
+
+  test('unchanged battery level is not sent again', () async {
+    await notifier.bootstrap();
+    repository.calls.clear();
+
+    await Future.delayed(const Duration(milliseconds: 350));
+
+    expect(repository.calls.where((c) => c.startsWith('updateBattery')), isEmpty);
+  });
+
+  test('plugging in the charger reads the battery immediately', () async {
+    await notifier.bootstrap();
+    repository.calls.clear();
+
+    battery.level = 81;
+    battery.stateChanges.add(null);
+    await Future.delayed(const Duration(milliseconds: 30));
+
+    expect(repository.calls, contains('updateBattery:81'));
+  });
+
+  test('battery is shown but not sent while offline', () async {
+    await notifier.bootstrap();
+    notifier.setOnline(false);
+    await Future.delayed(const Duration(milliseconds: 30));
+    repository.calls.clear();
+
+    battery.level = 70;
+    await Future.delayed(const Duration(milliseconds: 250));
+
+    expect(notifier.state.batteryPercent, 70);
+    expect(repository.calls, isNot(contains('updateBattery:70')));
+  });
+
+  test('unreadable battery keeps the last known value', () async {
+    battery.level = null;
+    await notifier.bootstrap();
+
+    expect(notifier.state.batteryPercent, 100);
   });
 
   test('all outgoing calls are blocked when offline', () async {

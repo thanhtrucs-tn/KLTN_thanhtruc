@@ -1,0 +1,17 @@
+{
+  "_ghiChu": "DỮ LIỆU GIẢ để test, đúng định dạng Overpass trả về. Tên và toạ độ không phải dữ liệu thật.",
+  "elements": [
+    { "type": "way", "id": 101, "center": { "lat": 10.8020, "lon": 106.6790 },
+      "tags": { "amenity": "hospital", "name": "Bệnh viện A", "addr:housenumber": "12", "addr:street": "Đường Một", "phone": "028 0000 0001" } },
+    { "type": "node", "id": 102, "lat": 10.7998, "lon": 106.6752,
+      "tags": { "healthcare": "centre", "name": "Trạm Y tế Phường B", "opening_hours": "Mo-Fr 07:00-17:00" } },
+    { "type": "node", "id": 103, "lat": 10.8150, "lon": 106.6900,
+      "tags": { "amenity": "hospital", "name": "Bệnh viện C", "emergency": "no" } },
+    { "type": "node", "id": 104, "lat": 10.8010, "lon": 106.6760,
+      "tags": { "amenity": "clinic" } },
+    { "type": "node", "id": 105, "lat": 10.8021, "lon": 106.6791,
+      "tags": { "amenity": "hospital", "name": "Bệnh viện A" } },
+    { "type": "relation", "id": 106,
+      "tags": { "amenity": "hospital", "name": "Bệnh viện không có toạ độ" } }
+  ]
+}

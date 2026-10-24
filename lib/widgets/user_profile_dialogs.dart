@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../utils/app_state.dart';
 import 'edit_single_field_dialog.dart';
+import '../utils/app_colors.dart';
 
 /// Helper nội bộ: mở dialog edit single-field và hiển thị SnackBar kết quả.
 /// Tự kiểm tra `context.mounted` sau `await` để tránh cảnh báo use_build_context_synchronously.
@@ -70,7 +71,7 @@ void showProfileUpdateResult(
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
       content: Text(ok ? successMessage : 'Cập nhật thất bại'),
-      backgroundColor: ok ? const Color(0xFF10B981) : Colors.red,
+      backgroundColor: ok ? AppColors.successDeep : AppColors.danger,
       duration: const Duration(seconds: 2),
     ),
   );

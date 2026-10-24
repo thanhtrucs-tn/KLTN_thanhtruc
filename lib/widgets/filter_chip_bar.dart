@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/app_colors.dart';
 
 /// Dãy chip lọc ngang cho danh sách.
 class FilterChipBar extends StatelessWidget {
@@ -28,13 +29,14 @@ class FilterChipBar extends StatelessWidget {
               label: Text(opt),
               selected: isSelected,
               onSelected: (_) => onSelected(opt),
-              selectedColor: const Color(0xFF10B981),
+              selectedColor: AppColors.primary,
+              checkmarkColor: AppColors.onPrimary,
               labelStyle: TextStyle(
-                color: isSelected ? Colors.white : (isDark ? Colors.grey.shade300 : Colors.grey.shade800),
+                color: isSelected ? AppColors.onPrimary : (isDark ? AppColors.ink300 : AppColors.ink800),
                 fontWeight: FontWeight.bold,
                 fontSize: 14,
               ),
-              backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.grey.shade100,
+              backgroundColor: isDark ? AppColors.ink800 : AppColors.ink100,
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),

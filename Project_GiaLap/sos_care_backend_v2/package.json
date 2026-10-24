@@ -17,7 +17,10 @@
     "db:migrate:undo": "sequelize-cli db:migrate:undo",
     "docker:reset": "docker compose --env-file .env.dev down -v",
     "import:mysql": "node scripts/migrate-from-mysql.js",
-    "test:e2e": "node tests/e2e.js"
+    "test:e2e": "node tests/e2e.js",
+    "test:unit": "node --test tests/unit/facilityService.test.js tests/unit/chat.test.js tests/unit/health.test.js",
+    "try:facilities": "node scripts/tryFacilities.js",
+    "seed:health": "node scripts/seedHealthHistory.js"
   },
   "engines": {
     "node": ">=20"

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../utils/localization.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Trang đăng ký tài khoản cho ứng dụng SOS Care (REST/JWT tới backend :8081).
 class RegisterScreen extends StatefulWidget {
@@ -38,7 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(Localization.translate('fillAllFields')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -48,7 +51,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(Localization.translate('invalidEmail')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -58,7 +61,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(Localization.translate('passwordMismatch')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -77,7 +80,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Đăng ký thành công. Vui lòng đăng nhập.'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.successDeep,
         ),
       );
       Navigator.pop(context); // Quay lại trang đăng nhập
@@ -85,7 +88,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.message), backgroundColor: AppColors.danger),
         );
       }
     } catch (_) {
@@ -94,7 +97,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Không kết nối được tới máy chủ'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -126,8 +129,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
-                : [const Color(0xFFE2F1F0), const Color(0xFFF8FAFC)],
+                ? [AppColors.ink900, AppColors.ink800]
+                : [AppColors.secondarySoft, AppColors.ink50],
           ),
         ),
         child: SafeArea(
@@ -165,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               style: const TextStyle(fontSize: 18),
                               decoration: InputDecoration(
                                 labelText: Localization.translate('username'),
-                                prefixIcon: const Icon(Icons.person_outline),
+                                prefixIcon: const AppIcon(AppIcons.user, size: 18),
                                 counterText: "",
                               ),
                             ),
@@ -179,7 +182,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               style: const TextStyle(fontSize: 18),
                               decoration: InputDecoration(
                                 labelText: Localization.translate('email'),
-                                prefixIcon: const Icon(Icons.email_outlined),
+                                prefixIcon: const AppIcon(AppIcons.email, size: 18),
                                 counterText: "",
                               ),
                             ),
@@ -193,7 +196,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               style: const TextStyle(fontSize: 18),
                               decoration: InputDecoration(
                                 labelText: Localization.translate('password'),
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                prefixIcon: const AppIcon(AppIcons.lock, size: 18),
                                 counterText: "",
                               ),
                             ),
@@ -207,7 +210,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               style: const TextStyle(fontSize: 18),
                               decoration: InputDecoration(
                                 labelText: Localization.translate('confirmPassword'),
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                prefixIcon: const AppIcon(AppIcons.lock, size: 18),
                                 counterText: "",
                               ),
                             ),

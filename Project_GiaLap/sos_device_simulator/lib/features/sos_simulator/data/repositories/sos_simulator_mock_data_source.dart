@@ -3,11 +3,7 @@ import 'package:dartz/dartz.dart';
 import '../../../../core/errors/failure.dart';
 import '../../domain/repositories/sos_simulator_repository.dart';
 
-/// Mock implementation that simulates a successful backend without
-/// performing any real HTTP request.
-///
-/// Useful for demonstrations and UI testing when the backend is not
-/// available. All payloads are printed to the console.
+
 class SosSimulatorMockDataSource implements SosSimulatorRepository {
   const SosSimulatorMockDataSource();
 
@@ -95,7 +91,6 @@ class SosSimulatorMockDataSource implements SosSimulatorRepository {
     required DateTime timestamp,
     required int batteryPercent,
     required bool isOnline,
-    required int heartRateBpm,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
     _log('STATUS', {
@@ -104,13 +99,12 @@ class SosSimulatorMockDataSource implements SosSimulatorRepository {
       'timestamp': timestamp.toIso8601String(),
       'batteryPercent': batteryPercent,
       'isOnline': isOnline,
-      'heartRateBpm': heartRateBpm,
     });
     return const Right(unit);
   }
 
   void _log(String tag, Map<String, dynamic> payload) {
     // ignore: avoid_print
-    print('🧪 MOCK $tag: $payload');
+    print('MOCK $tag: $payload');
   }
 }

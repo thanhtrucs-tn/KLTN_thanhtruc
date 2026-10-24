@@ -5,8 +5,8 @@ import 'package:intl/intl.dart';
 import '../../domain/entities/device_status.dart';
 
 /// Card that displays the simulated device's current status:
-/// device ID, elderly pairing key, online/offline badge, battery, GPS
-/// coordinates, and last updated timestamp.
+/// device ID, elderly pairing key, online/offline badge, battery (đọc từ pin
+/// điện thoại), GPS coordinates, and last updated timestamp.
 class DeviceInfoCard extends StatelessWidget {
   final DeviceStatus status;
 
@@ -37,16 +37,9 @@ class DeviceInfoCard extends StatelessWidget {
             const SizedBox(height: 8),
             _buildInfoRow(
               icon: Icons.battery_full,
-              label: 'Pin',
+              label: 'Pin (điện thoại)',
               value: '${status.batteryPercent}%',
               color: _batteryColor(status.batteryPercent, colorScheme),
-            ),
-            const SizedBox(height: 8),
-            _buildInfoRow(
-              icon: Icons.favorite,
-              label: 'Nhịp tim',
-              value: '${status.heartRateBpm} BPM',
-              color: _heartRateColor(status.heartRateBpm, colorScheme),
             ),
             const SizedBox(height: 8),
             _buildInfoRow(
@@ -159,11 +152,6 @@ class DeviceInfoCard extends StatelessWidget {
   Color _batteryColor(int percent, ColorScheme colorScheme) {
     if (percent <= 20) return Colors.red;
     if (percent <= 50) return Colors.orange;
-    return colorScheme.primary;
-  }
-
-  Color _heartRateColor(int bpm, ColorScheme colorScheme) {
-    if (bpm > 110) return Colors.red;
     return colorScheme.primary;
   }
 }

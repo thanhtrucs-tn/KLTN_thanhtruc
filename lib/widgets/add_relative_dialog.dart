@@ -6,6 +6,9 @@ import '../models/elderly_model.dart';
 import '../screens/set_home_screen.dart';
 import '../utils/app_state.dart';
 import '../utils/localization.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Dialog thêm người cao tuổi mới vào hệ thống giám sát.
 ///
@@ -112,7 +115,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Vui lòng chọn ngày sinh'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -146,7 +149,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
     final newElderly = ElderlyModel(
       id: 0, // placeholder — backend cấp id thật
       name: name,
-      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=150',
+      avatar: '', // chưa có ảnh: app hiện avatar mặc định chung
       battery: 0, // Chưa có thiết bị, pin = 0
       lastUpdated: DateTime.now(),
       status: 'safe',
@@ -176,7 +179,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
           content: Text(
             '${Localization.translate('success')}: $name ($age tuổi) — chờ GPS từ thiết bị',
           ),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.successDeep,
           duration: const Duration(seconds: 4),
         ),
       );
@@ -185,7 +188,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
       messenger.showSnackBar(
         SnackBar(
           content: Text('Thêm người thân thất bại: ${e.toString()}'),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
     }
@@ -207,7 +210,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
                 maxLength: 50,
                 decoration: const InputDecoration(
                   labelText: 'Tên người cao tuổi',
-                  prefixIcon: Icon(Icons.person_outline),
+                  prefixIcon: AppIcon(AppIcons.user, size: 18),
                 ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
@@ -222,7 +225,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
                 maxLength: 30,
                 decoration: const InputDecoration(
                   labelText: 'Mã/Tên thiết bị đeo ESP32',
-                  prefixIcon: Icon(Icons.watch_outlined),
+                  prefixIcon: AppIcon(AppIcons.wearable, size: 18),
                 ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
@@ -243,8 +246,8 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
                 decoration: const InputDecoration(
                   labelText: 'Ngày sinh',
                   hintText: 'Bấm để chọn ngày',
-                  prefixIcon: Icon(Icons.cake_outlined),
-                  suffixIcon: Icon(Icons.calendar_today, size: 18),
+                  prefixIcon: AppIcon(AppIcons.birthday, size: 18),
+                  suffixIcon: AppIcon(AppIcons.calendar, size: 18),
                 ),
                 validator: (v) {
                   if (_birthDate == null) {
@@ -271,8 +274,8 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
                 decoration: InputDecoration(
                   labelText: Localization.translate('homeField'),
                   hintText: Localization.translate('homeFieldHint'),
-                  prefixIcon: const Icon(Icons.home_outlined),
-                  suffixIcon: const Icon(Icons.map_outlined, size: 18),
+                  prefixIcon: const AppIcon(AppIcons.home, size: 18),
+                  suffixIcon: const AppIcon(AppIcons.map, size: 18),
                 ),
                 validator: (_) =>
                     _home == null ? Localization.translate('homeRequired') : null,
@@ -289,7 +292,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
                       decoration: const InputDecoration(
                         labelText: 'Tên liên hệ',
                         hintText: 'VD: Nguyễn Văn An',
-                        prefixIcon: Icon(Icons.badge_outlined),
+                        prefixIcon: AppIcon(AppIcons.badge, size: 18),
                         counterText: '',
                       ),
                       validator: (v) {
@@ -318,7 +321,7 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
                       decoration: const InputDecoration(
                         labelText: 'SĐT',
                         hintText: '10 chữ số',
-                        prefixIcon: Icon(Icons.phone_outlined),
+                        prefixIcon: AppIcon(AppIcons.phone, size: 18),
                         counterText: '',
                       ),
                       validator: (v) {
@@ -349,9 +352,8 @@ class _AddRelativeDialogState extends State<AddRelativeDialog> {
         ),
         ElevatedButton.icon(
           onPressed: _submit,
-          icon: const Icon(Icons.check, size: 18),
+          icon: const AppIcon(AppIcons.check, size: 18),
           label: Text(Localization.translate('save')),
-          style: ElevatedButton.styleFrom(backgroundColor: Colors.teal, foregroundColor: Colors.white),
         ),
       ],
     );

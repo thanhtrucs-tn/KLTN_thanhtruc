@@ -104,7 +104,6 @@ class SosSimulatorRemoteDataSource implements SosSimulatorRepository {
     required DateTime timestamp,
     required int batteryPercent,
     required bool isOnline,
-    required int heartRateBpm,
   }) async {
     return _post(
       ApiConfig.statusEndpoint,
@@ -114,7 +113,6 @@ class SosSimulatorRemoteDataSource implements SosSimulatorRepository {
         timestamp: _formatTimestamp(timestamp),
         batteryPercent: batteryPercent,
         isOnline: isOnline,
-        heartRateBpm: heartRateBpm,
       ).toJson(),
     );
   }

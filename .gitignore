@@ -1,4 +1,4 @@
-flutter_application_1/.claude
+.claude/
 # Miscellaneous
 *.class
 *.log
@@ -47,5 +47,3 @@ app.*.map.json
 
 DACTA.md
 
-# MySQL data directory backup (không thuộc dự án)
-mysql_data_backup_20260901/

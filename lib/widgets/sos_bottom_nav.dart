@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../utils/localization.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// BottomNavigationBar dùng chung cho 5 tab chính của SOS Care.
 class SosBottomNav extends StatelessWidget {
@@ -23,29 +26,29 @@ class SosBottomNav extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: onTap,
       type: BottomNavigationBarType.fixed,
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-      selectedItemColor: const Color(0xFF10B981),
-      unselectedItemColor: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+      backgroundColor: isDark ? AppColors.ink900 : Colors.white,
+      selectedItemColor: AppColors.primaryText(isDark),
+      unselectedItemColor: isDark ? AppColors.ink400 : AppColors.ink500,
       selectedLabelStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
       unselectedLabelStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-      iconSize: 28,
+      iconSize: 24,
       elevation: 8,
       items: [
         BottomNavigationBarItem(
-          icon: const Icon(Icons.home_rounded),
+          icon: const AppIcon(AppIcons.home),
           label: Localization.translate('home'),
         ),
         BottomNavigationBarItem(
           icon: alertBadgeCount > 0
               ? Badge(
                   label: Text(alertBadgeCount > 99 ? '99+' : '$alertBadgeCount'),
-                  child: const Icon(Icons.notifications_rounded),
+                  child: const AppIcon(AppIcons.alerts),
                 )
-              : const Icon(Icons.notifications_rounded),
+              : const AppIcon(AppIcons.alerts),
           label: Localization.translate('alerts'),
         ),
         BottomNavigationBarItem(
-          icon: const Icon(Icons.settings_rounded),
+          icon: const AppIcon(AppIcons.settings),
           label: Localization.translate('settings'),
         ),
       ],

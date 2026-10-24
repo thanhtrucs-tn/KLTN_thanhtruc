@@ -1,6 +1,9 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../models/elderly_model.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình nghe âm thanh môi trường xung quanh thiết bị đeo (mô phỏng).
 /// Hiển thị:
@@ -70,7 +73,7 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F172A),
+      backgroundColor: AppColors.ink900,
       body: SafeArea(
         child: Column(
           children: [
@@ -80,12 +83,14 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
+                    icon: const AppIcon(AppIcons.back, color: Colors.white),
                     onPressed: () => Navigator.of(context).pop(),
                   ),
                   const SizedBox(width: 8),
+                  const AppIcon(AppIcons.microphone, color: Colors.white, size: 16),
+                  const SizedBox(width: 10),
                   const Text(
-                    '🎤 NGHE ÂM THANH XUNG QUANH',
+                    'NGHE ÂM THANH XUNG QUANH',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -112,14 +117,14 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
                           height: 180,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: Colors.teal.withValues(
+                            color: AppColors.secondary.withValues(
                               alpha: 0.15 + _level * 0.15,
                             ),
                           ),
-                          child: Icon(
-                            Icons.mic,
-                            size: 90,
-                            color: Colors.teal.withValues(alpha: 0.9 + _level * 0.1),
+                          child: AppIcon(
+                            AppIcons.microphone,
+                            size: 80,
+                            color: AppColors.secondary.withValues(alpha: 0.9 + _level * 0.1),
                           ),
                         );
                       },
@@ -169,9 +174,9 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 colors: [
-                                  Colors.green,
-                                  Colors.amber,
-                                  if (_level > 0.8) Colors.red,
+                                  AppColors.success,
+                                  AppColors.butter,
+                                  if (_level > 0.8) AppColors.danger,
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(8),
@@ -195,7 +200,7 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.timer, color: Colors.white70, size: 16),
+                          const AppIcon(AppIcons.timer, color: Colors.white70, size: 16),
                           const SizedBox(width: 8),
                           Text(
                             _fmt(_elapsed),
@@ -231,7 +236,7 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
                 height: 70,
                 child: ElevatedButton.icon(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.hearing_disabled, size: 28),
+                  icon: const AppIcon(AppIcons.hearingOff, size: 28),
                   label: const Text(
                     'TẮT KẾT NỐI',
                     style: TextStyle(
@@ -242,7 +247,7 @@ class _AmbientListenScreenState extends State<AmbientListenScreen>
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF0F172A),
+                    foregroundColor: AppColors.ink900,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),

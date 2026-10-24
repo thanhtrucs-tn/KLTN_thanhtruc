@@ -7,6 +7,9 @@ import '../utils/app_state.dart';
 import '../utils/localization.dart';
 import 'main_shell.dart';
 import 'register_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Trang đăng nhập cho ứng dụng SOS Care (REST/JWT tới backend :8081).
 class LoginScreen extends StatefulWidget {
@@ -55,7 +58,7 @@ class _LoginScreenState extends State<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(Localization.translate('fillAllFields')),
-          backgroundColor: Colors.red,
+          backgroundColor: AppColors.danger,
         ),
       );
       return;
@@ -66,7 +69,11 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final result = await AuthService.instance.login(email, password);
       await TokenStorage.saveRememberMe(email, _rememberMe);
-      await AppState().setCurrentAccount(result.profile, result.token);
+      await AppState().setCurrentAccount(
+        result.profile,
+        result.token,
+        remember: _rememberMe,
+      );
       DeviceEventService().reauthenticate(result.token);
 
       if (!mounted) return;
@@ -80,7 +87,7 @@ class _LoginScreenState extends State<LoginScreen> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text('Đăng nhập thành công'),
-          backgroundColor: Colors.green,
+          backgroundColor: AppColors.successDeep,
           duration: Duration(seconds: 2),
         ),
       );
@@ -88,7 +95,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message), backgroundColor: Colors.red),
+          SnackBar(content: Text(e.message), backgroundColor: AppColors.danger),
         );
       }
     } catch (_) {
@@ -97,7 +104,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Không kết nối được tới máy chủ'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -118,8 +125,8 @@ class _LoginScreenState extends State<LoginScreen> {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: isDark
-                ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
-                : [const Color(0xFFE2F1F0), const Color(0xFFF8FAFC)],
+                ? [AppColors.ink900, AppColors.ink800]
+                : [AppColors.secondarySoft, AppColors.ink50],
           ),
         ),
         child: SafeArea(
@@ -137,11 +144,11 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: theme.primaryColor.withOpacity(0.12),
+                          color: theme.primaryColor.withValues(alpha: 0.12),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.health_and_safety,
+                        child: AppIcon(
+                          AppIcons.appLogo,
                           size: 72,
                           color: theme.primaryColor,
                         ),
@@ -192,7 +199,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: const TextStyle(fontSize: 18),
                               decoration: InputDecoration(
                                 labelText: Localization.translate('email'),
-                                prefixIcon: const Icon(Icons.email_outlined),
+                                prefixIcon: const AppIcon(AppIcons.email, size: 18),
                                 counterText: '',
                               ),
                             ),
@@ -206,7 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               style: const TextStyle(fontSize: 18),
                               decoration: InputDecoration(
                                 labelText: Localization.translate('password'),
-                                prefixIcon: const Icon(Icons.lock_outline),
+                                prefixIcon: const AppIcon(AppIcons.lock, size: 18),
                                 counterText: '',
                               ),
                             ),
@@ -253,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           Localization.translate('noAccount'),
                           style: TextStyle(
                             fontSize: 16,
-                            color: isDark ? Colors.grey.shade400 : Colors.grey.shade600,
+                            color: isDark ? AppColors.ink400 : AppColors.ink500,
                           ),
                         ),
                         TextButton(

@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/config/api_config.dart';
 import '../../../../core/services/dio_client.dart';
+import '../../application/services/battery_service.dart';
 import '../../application/services/location_service.dart';
+import '../../application/services/sos_trigger_service.dart';
 import '../../data/repositories/sos_simulator_mock_data_source.dart';
 import '../../data/repositories/sos_simulator_remote_data_source.dart';
 import '../../data/repositories/sos_simulator_repository_impl.dart';
@@ -34,13 +36,25 @@ final locationServiceProvider = Provider<LocationService>(
   (ref) => LocationService(),
 );
 
+/// Bật / tắt foreground service "dùng điện thoại làm nút SOS".
+final sosTriggerServiceProvider = Provider<SosTriggerService>(
+  (ref) => SosTriggerService(),
+);
+
+/// Đọc pin thật của điện thoại.
+final batteryServiceProvider = Provider<BatteryService>(
+  (ref) => BatteryService(),
+);
+
 /// Provides the mutable device state and backend coordination.
 final deviceStatusNotifierProvider =
     StateNotifierProvider<DeviceStatusNotifier, DeviceStatus>((ref) {
   final repository = ref.watch(sosSimulatorRepositoryProvider);
   final locationService = ref.watch(locationServiceProvider);
+  final batteryService = ref.watch(batteryServiceProvider);
   return DeviceStatusNotifier(
     repository: repository,
     locationService: locationService,
+    batteryService: batteryService,
   );
 });

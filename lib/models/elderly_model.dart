@@ -82,6 +82,7 @@ class ElderlyModel {
     List<String>? emergencyContacts,
     String? address,
     int? age,
+    bool clearAge = false,
     String? avatarLocalPath,
   }) {
     return ElderlyModel(
@@ -104,7 +105,8 @@ class ElderlyModel {
       accuracy: accuracy ?? this.accuracy,
       emergencyContacts: emergencyContacts ?? this.emergencyContacts,
       address: address ?? this.address,
-      age: age ?? this.age,
+      // age null nghĩa là "giữ nguyên"; muốn xóa tuổi thì truyền clearAge: true.
+      age: clearAge ? null : (age ?? this.age),
       avatarLocalPath: avatarLocalPath ?? this.avatarLocalPath,
     );
   }

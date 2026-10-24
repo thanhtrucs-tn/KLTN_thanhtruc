@@ -25,7 +25,7 @@ class AddressService {
   /// Khung Việt Nam (minLon,minLat,maxLon,maxLat) để Photon không trả kết quả nước khác.
   static const String _vnBbox = '102.1,8.2,109.5,23.4';
   static const Map<String, String> _headers = {
-    'User-Agent': 'flutter_application_1/1.0 (elderly-care-app)',
+    'User-Agent': 'kltn_thanhtruc/1.0 (elderly-care-app)',
     'Accept': 'application/json',
   };
   static const String _cachePrefix = 'address_cache_';

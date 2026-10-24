@@ -11,7 +11,14 @@ class ApiConfig {
   const ApiConfig._();
 
   /// Base URL for the real SOS Care backend.
-  static const String baseUrl = 'http://localhost:8081';
+  ///
+  /// Chạy trên điện thoại thật thì truyền IP LAN của máy tính đang chạy backend:
+  ///   flutter run --dart-define=API_URL=http://192.168.1.10:8081
+  /// Không truyền thì giữ `localhost` (emulator tự đổi sang 10.0.2.2).
+  static const String baseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://localhost:8081',
+  );
 
   /// When `true`, the application uses the in-memory mock data source
   /// instead of performing real HTTP requests.
@@ -30,7 +37,7 @@ class ApiConfig {
   static const Duration receiveTimeout = Duration(seconds: 30);
 
   /// Socket.IO server URL.
-  static const String socketUrl = 'http://localhost:8081';
+  static const String socketUrl = baseUrl;
 
   /// Endpoint for SOS emergency alerts.
   static const String sosEndpoint = '/api/sos';
@@ -49,7 +56,8 @@ class ApiConfig {
 
   /// Chuyển `localhost` thành `10.0.2.2` khi chạy trên Android emulator để
   /// simulator kết nối được tới backend đang chạy trên máy host. Giữ nguyên
-  /// trên web/desktop (localhost đã trỏ đúng).
+  /// trên web/desktop (localhost đã trỏ đúng). URL là IP LAN (điện thoại thật)
+  /// không chứa `localhost` nên được giữ nguyên.
   static String resolveBackendUrl(String url) {
     if (kIsWeb) return url;
     if (Platform.isAndroid) {

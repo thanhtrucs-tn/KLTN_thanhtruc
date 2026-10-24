@@ -9,6 +9,9 @@ import 'avatar_picker.dart';
 import 'delete_relative_confirmation_dialog.dart';
 import 'elderly_avatar.dart';
 import 'settings_section_card.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Section "Quản lý người thân" dùng chung trong SettingsScreen.
 ///
@@ -26,6 +29,7 @@ class ManageRelativesSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SettingsSectionCard(
       title: Localization.translate('manageRelatives'),
       children: [
@@ -37,20 +41,20 @@ class ManageRelativesSection extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: const Color(0xFFE53935).withValues(alpha: 0.1),
+              color: isDark ? AppColors.primary.withValues(alpha: 0.16) : AppColors.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.person_add_alt_1, color: Color(0xFFE53935), size: 22),
+            child: AppIcon(AppIcons.userAdd, color: AppColors.primaryText(isDark), size: 18),
           ),
           title: Text(
             Localization.translate('add'),
-            style: const TextStyle(
-              color: Color(0xFFE53935),
+            style: TextStyle(
+              color: AppColors.primaryText(isDark),
               fontWeight: FontWeight.bold,
               fontSize: 15,
             ),
           ),
-          trailing: const Icon(Icons.add, color: Color(0xFFE53935)),
+          trailing: AppIcon(AppIcons.add, color: AppColors.primaryText(isDark)),
           onTap: () => AddRelativeDialog.show(context),
         ),
       ],
@@ -58,11 +62,12 @@ class ManageRelativesSection extends StatelessWidget {
   }
 
   Widget _buildRelativeTile(BuildContext context, ElderlyModel r) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final statusColor = r.isOffline
-        ? Colors.grey
+        ? AppColors.ink500
         : (r.status == 'critical'
-            ? const Color(0xFFEF4444)
-            : (r.status == 'warning' ? const Color(0xFFF59E0B) : const Color(0xFF10B981)));
+            ? AppColors.danger
+            : (r.status == 'warning' ? AppColors.warningStrong : AppColors.success));
 
     return ListTile(
       contentPadding: const EdgeInsets.only(left: 16, right: 4, top: 4, bottom: 4),
@@ -82,10 +87,10 @@ class ManageRelativesSection extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(2),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFE53935),
+                  color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.camera_alt, color: Colors.white, size: 10),
+                child: const AppIcon(AppIcons.camera, color: AppColors.onPrimary, size: 10),
               ),
             ),
           ),
@@ -103,7 +108,7 @@ class ManageRelativesSection extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Color(0xFF475569)),
+            icon: AppIcon(AppIcons.edit, color: isDark ? AppColors.ink300 : AppColors.ink600, size: 18),
             tooltip: Localization.translate('editInfo'),
             onPressed: () => EditRelativeScreen.open(context, r.id),
           ),
@@ -117,7 +122,7 @@ class ManageRelativesSection extends StatelessWidget {
           ),
           if (canDelete)
             IconButton(
-              icon: const Icon(Icons.delete_outline, color: Color(0xFFE53935)),
+              icon: AppIcon(AppIcons.delete, color: AppColors.dangerText(isDark), size: 18),
               tooltip: Localization.translate('deleteRelative'),
               onPressed: () => DeleteRelativeConfirmationDialog.show(context, r),
             ),
@@ -145,7 +150,7 @@ class ManageRelativesSection extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               Localization.translate('tapAvatarToPickFromGallery'),
-              style: const TextStyle(fontSize: 13, color: Colors.grey),
+              style: const TextStyle(fontSize: 13, color: AppColors.ink500),
             ),
           ],
         ),
@@ -200,7 +205,7 @@ class ManageRelativesSection extends StatelessWidget {
         content: Text(error ?? (ok
             ? Localization.translate('avatarUpdated')
             : Localization.translate('changeAvatar'))),
-        backgroundColor: error != null || !ok ? Colors.red : Colors.green,
+        backgroundColor: error != null || !ok ? AppColors.danger : AppColors.successDeep,
       ),
     );
   }

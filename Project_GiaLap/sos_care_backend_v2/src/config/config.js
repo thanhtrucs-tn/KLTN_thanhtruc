@@ -32,12 +32,26 @@ const config = {
   // JWT_SECRET không có giá trị mặc định: thiếu là dừng server ở trên.
   jwt: {
     secret: process.env.JWT_SECRET,
-    // Thời hạn token, ví dụ 7d, 12h, 30m. Không khai báo thì mặc định 7 ngày.
-    expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    // Thời hạn token, ví dụ 7d, 12h, 30m. Không khai báo thì mặc định 90 ngày.
+    expiresIn: process.env.JWT_EXPIRES_IN || '90d',
   },
 
   // Token thiết bị gửi qua header X-Device-Token. Để trống = không kiểm tra.
   deviceToken: process.env.DEVICE_TOKEN || '',
+
+  // Chatbot AI (POST /api/chat). Dùng chuẩn "OpenAI-compatible" nên đổi nhà cung cấp
+  // chỉ cần đổi 3 biến AI_* trong file môi trường, không sửa code:
+  //   Groq   : AI_BASE_URL=https://api.groq.com/openai/v1  AI_MODEL=llama-3.3-70b-versatile
+  //   OpenAI : AI_BASE_URL=https://api.openai.com/v1       AI_MODEL=gpt-4o-mini
+  //   Ollama : AI_BASE_URL=http://localhost:11434/v1       AI_MODEL=llama3.2  (AI_API_KEY để trống được)
+  // Không bắt buộc: thiếu AI_API_KEY thì server vẫn chạy, chỉ riêng /api/chat trả lỗi 503.
+  ai: {
+    baseUrl: process.env.AI_BASE_URL || 'https://api.groq.com/openai/v1',
+    apiKey: process.env.AI_API_KEY || '',
+    model: process.env.AI_MODEL || 'llama-3.3-70b-versatile',
+    // App Flutter chờ tối đa 15 giây (ApiClient), nên giữ số này nhỏ hơn 15000
+    timeoutMs: Number(process.env.AI_TIMEOUT_MS) || 12000,
+  },
 };
 
 module.exports = config;

@@ -3,6 +3,9 @@ import '../models/alert_model.dart';
 import '../utils/app_state.dart';
 import '../screens/alert_detail_screen.dart';
 import '../screens/alerts_screen.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Banner trạng thái an toàn tổng quan trên Home.
 ///
@@ -48,21 +51,26 @@ class StatusBanner extends StatelessWidget {
     final unacked = getUnackedAlerts(state);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    Color bannerColor = const Color(0xFF10B981);
+    // An toàn: nền sage + chữ tối; chú ý: nền vàng nhạt + chữ tối; SOS: nền đỏ đậm + chữ trắng
+    // (chữ luôn đạt tương phản >= 4.5:1, riêng SOS giữ màu đặc để nổi bật nhất).
+    Color bannerColor = AppColors.success;
+    Color fg = AppColors.onSuccess;
     String bannerTitle = 'HỆ THỐNG AN TOÀN';
     String bannerDesc = 'Tất cả người thân đều đang an toàn.';
-    IconData bannerIcon = Icons.check_circle_rounded;
+    FaIconData bannerIcon = AppIcons.checkCircle;
     bool hasAbnormal = false;
 
     if (status == 'critical') {
-      bannerColor = const Color(0xFFEF4444);
+      bannerColor = AppColors.danger;
+      fg = AppColors.onDanger;
       bannerTitle = 'SOS KHẨN CẤP!';
-      bannerIcon = Icons.error_rounded;
+      bannerIcon = AppIcons.error;
       hasAbnormal = true;
     } else if (status == 'warning') {
-      bannerColor = const Color(0xFFF59E0B);
+      bannerColor = AppColors.warning;
+      fg = AppColors.onWarning;
       bannerTitle = 'CẦN CHÚ Ý';
-      bannerIcon = Icons.warning_rounded;
+      bannerIcon = AppIcons.warning;
       hasAbnormal = true;
     }
 
@@ -91,7 +99,7 @@ class StatusBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(bannerIcon, color: Colors.white, size: 44),
+          AppIcon(bannerIcon, color: fg, size: 40),
           const SizedBox(width: 16),
           Expanded(
             child: Column(
@@ -104,8 +112,8 @@ class StatusBanner extends StatelessWidget {
                       child: Text(
                         bannerTitle,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: fg,
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                         ),
@@ -116,7 +124,7 @@ class StatusBanner extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: fg,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -136,8 +144,8 @@ class StatusBanner extends StatelessWidget {
                   bannerDesc,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: fg,
                     fontSize: 14,
                     fontWeight: FontWeight.w500,
                   ),
@@ -149,14 +157,14 @@ class StatusBanner extends StatelessWidget {
                       Text(
                         'BẤM ĐỂ XEM CHI TIẾT',
                         style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.95),
+                          color: fg,
                           fontSize: 11,
                           fontWeight: FontWeight.bold,
                           letterSpacing: 0.8,
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.arrow_forward, color: Colors.white, size: 14),
+                      AppIcon(AppIcons.forward, color: fg, size: 14),
                     ],
                   ),
                 ],
@@ -173,7 +181,7 @@ class StatusBanner extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? Colors.grey.shade800 : Colors.grey.shade200,
+            color: isDark ? AppColors.ink800 : AppColors.ink200,
             width: 1,
           ),
         ),
@@ -187,8 +195,8 @@ class StatusBanner extends StatelessWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: () => _onTap(context),
-        splashColor: Colors.white.withValues(alpha: 0.15),
-        highlightColor: Colors.white.withValues(alpha: 0.08),
+        splashColor: fg.withValues(alpha: 0.15),
+        highlightColor: fg.withValues(alpha: 0.08),
         child: content,
       ),
     );

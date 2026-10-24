@@ -4,6 +4,9 @@ import '../utils/app_state.dart';
 import '../utils/localization.dart';
 import '../widgets/sos_app_header.dart';
 import '../widgets/big_button.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import '../widgets/app_icon.dart';
 
 /// Màn hình thêm cảnh báo mới thủ công.
 class AddAlertScreen extends StatefulWidget {
@@ -37,7 +40,8 @@ class _AddAlertScreenState extends State<AddAlertScreen> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate() || _relatedId == null) return;
     final state = AppState();
-    final elderly = state.relatives.firstWhere((e) => e.id == _relatedId);
+    final elderly = state.relatives.where((e) => e.id == _relatedId).firstOrNull;
+    if (elderly == null) return;
     final alert = AlertModel(
       id: 'alert_${DateTime.now().millisecondsSinceEpoch}',
       elderlyId: elderly.id,
@@ -56,12 +60,12 @@ class _AddAlertScreenState extends State<AddAlertScreen> {
       if (!mounted) return;
       Navigator.pop(context);
       messenger.showSnackBar(
-        const SnackBar(content: Text('Đã lưu cảnh báo mới'), backgroundColor: Colors.green),
+        const SnackBar(content: Text('Đã lưu cảnh báo mới'), backgroundColor: AppColors.successDeep),
       );
     } catch (_) {
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Lưu cảnh báo thất bại'), backgroundColor: Colors.red),
+        const SnackBar(content: Text('Lưu cảnh báo thất bại'), backgroundColor: AppColors.danger),
       );
     }
   }
@@ -107,6 +111,7 @@ class _AddAlertScreenState extends State<AddAlertScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
+                    icon: const AppIcon(AppIcons.chevronDown, size: 14),
                     decoration: InputDecoration(labelText: Localization.translate('level')),
                     initialValue: _level,
                     items: const [
@@ -117,6 +122,7 @@ class _AddAlertScreenState extends State<AddAlertScreen> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
+                    icon: const AppIcon(AppIcons.chevronDown, size: 14),
                     decoration: InputDecoration(labelText: Localization.translate('relatedPerson')),
                     initialValue: _relatedId,
                     items: relatives.map((r) => DropdownMenuItem(
@@ -128,8 +134,8 @@ class _AddAlertScreenState extends State<AddAlertScreen> {
                   const SizedBox(height: 24),
                   BigButton(
                     label: Localization.translate('saveAlert'),
-                    icon: Icons.save,
-                    color: const Color(0xFFE53935),
+                    icon: AppIcons.save,
+                    color: AppColors.primary,
                     height: 56,
                     onPressed: _save,
                   ),

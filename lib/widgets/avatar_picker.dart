@@ -1,6 +1,9 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'app_avatar.dart';
+import '../utils/app_icons.dart';
+import '../utils/app_colors.dart';
+import 'app_icon.dart';
 
 /// Widget hiển thị avatar lớn, bấm vào sẽ mở image_picker để chọn ảnh.
 /// Trả về đường dẫn file local (String) qua callback `onPicked`;
@@ -27,21 +30,6 @@ class _AvatarPickerState extends State<AvatarPicker> {
   final ImagePicker _picker = ImagePicker();
   bool _picking = false;
 
-  ImageProvider? _buildImageProvider() {
-    // Ưu tiên ảnh local nếu có
-    if (widget.avatarLocalPath.isNotEmpty) {
-      final file = File(widget.avatarLocalPath);
-      if (file.existsSync()) {
-        return FileImage(file);
-      }
-    }
-    // Fallback về URL
-    if (widget.avatarUrl.isNotEmpty) {
-      return NetworkImage(widget.avatarUrl);
-    }
-    return null;
-  }
-
   Future<void> _pickImage() async {
     if (_picking) return;
     setState(() => _picking = true);
@@ -60,7 +48,7 @@ class _AvatarPickerState extends State<AvatarPicker> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Không thể mở thư viện ảnh: $e'),
-            backgroundColor: Colors.red,
+            backgroundColor: AppColors.danger,
           ),
         );
       }
@@ -71,7 +59,6 @@ class _AvatarPickerState extends State<AvatarPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final image = _buildImageProvider();
     return Stack(
       alignment: Alignment.bottomRight,
       children: [
@@ -81,28 +68,31 @@ class _AvatarPickerState extends State<AvatarPicker> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(
-                color: Colors.grey.shade300,
+                color: AppColors.ink300,
                 width: 2,
               ),
             ),
-            child: CircleAvatar(
-              radius: widget.radius,
-              backgroundColor: Colors.grey.shade200,
-              backgroundImage: image,
-              child: _picking
-                  ? const SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : image == null
-                      ? const Icon(Icons.person, size: 48, color: Colors.grey)
-                      : null,
+            // Chưa có ảnh / ảnh lỗi thì AppAvatar tự hiện avatar mặc định chung.
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                AppAvatar(
+                  imageUrl: widget.avatarUrl,
+                  localPath: widget.avatarLocalPath,
+                  radius: widget.radius,
+                ),
+                if (_picking)
+                  const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+              ],
             ),
           ),
         ),
         Material(
-          color: const Color(0xFFE53935),
+          color: AppColors.primary,
           shape: const CircleBorder(),
           elevation: 2,
           child: InkWell(
@@ -110,7 +100,7 @@ class _AvatarPickerState extends State<AvatarPicker> {
             onTap: _picking ? null : _pickImage,
             child: const Padding(
               padding: EdgeInsets.all(6),
-              child: Icon(Icons.camera_alt, color: Colors.white, size: 16),
+              child: AppIcon(AppIcons.camera, color: AppColors.onPrimary, size: 14),
             ),
           ),
         ),
