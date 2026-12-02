@@ -1,0 +1,52 @@
+{
+  "name": "sos-care-backend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Backend SOS Care: Node.js + Express + Sequelize + PostgreSQL + Socket.IO",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "docker:up": "docker compose --env-file .env.dev up -d --build --wait",
+    "docker:down": "docker compose --env-file .env.dev down",
+    "docker:logs": "docker compose --env-file .env.dev logs -f backend",
+    "docker:migrate": "docker compose --env-file .env.dev exec backend npm run db:migrate",
+    "db:up": "docker compose --env-file .env.dev up -d postgres",
+    "mqtt:up": "docker compose --env-file .env.dev up -d mosquitto",
+    "mqtt:logs": "docker compose --env-file .env.dev logs -f mosquitto",
+    "mqtt:setup": "node scripts/setupMqttPasswords.js",
+    "mqtt:sub": "docker exec -it sos-care-mqtt sh -c \"mosquitto_sub -h 127.0.0.1 -u backend -P $MQTT_PASSWORD -t 'esp32/#' -v\"",
+    "db:create": "sequelize-cli db:create",
+    "db:migrate": "sequelize-cli db:migrate",
+    "db:migrate:undo": "sequelize-cli db:migrate:undo",
+    "docker:reset": "docker compose --env-file .env.dev down -v",
+    "test:e2e": "node tests/e2e.js",
+    "test:unit": "node --test tests/unit/facilityService.test.js tests/unit/facilityRoute.test.js tests/unit/chat.test.js tests/unit/health.test.js tests/unit/refreshToken.test.js tests/unit/googleToken.test.js",
+    "try:facilities": "node scripts/tryFacilities.js",
+    "seed:health": "node scripts/seedHealthHistory.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.6",
+    "express": "^4.22.3",
+    "helmet": "^8.3.0",
+    "joi": "^18.2.9",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.12.1",
+    "mqtt": "^5.16.1",
+    "multer": "^2.4.0",
+    "pg": "^8.23.1",
+    "pg-hstore": "^2.3.4",
+    "sequelize": "^6.37.8",
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "sequelize-cli": "^6.6.5",
+    "socket.io-client": "^4.8.1"
+  }
+}

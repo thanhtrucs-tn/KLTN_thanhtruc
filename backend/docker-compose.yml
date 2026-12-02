@@ -1,0 +1,103 @@
+# Chạy backend, PostgreSQL và MQTT broker (Mosquitto) bằng Docker.
+#   npm run docker:up        build + chạy cả 3 (tự tạo/cập nhật bảng bằng migration)
+#   npm run docker:logs      xem log backend
+#   npm run docker:down      tắt cả 3 (dữ liệu DB và broker vẫn giữ trong volume/thư mục)
+# Mọi biến ${...} được lấy từ file .env.dev (nhờ --env-file .env.dev trong các lệnh trên).
+
+# Ghim tên project để tên network/image ổn định, không phụ thuộc tên thư mục.
+# Volume dữ liệu đã được đổi sang sos-care-postgres-data (copy dữ liệu từ tên cũ
+# sos_care_backend_v2_postgres_data ngày 14/11/2026).
+name: sos-care
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sos-care-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?Thiếu DB_USER, hãy chạy bằng npm run docker:up (có --env-file .env.dev)}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Thiếu DB_PASSWORD trong .env.dev}
+      POSTGRES_DB: ${DB_NAME:?Thiếu DB_NAME trong .env.dev}
+    ports:
+      # Chỉ mở cho máy thật (127.0.0.1), không mở ra mạng LAN.
+      # Dùng để xem DB bằng pgAdmin / DBeaver, hoặc chạy backend bằng npm run dev ngoài Docker.
+      - "127.0.0.1:${DB_PORT:?Thiếu DB_PORT trong .env.dev}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # Báo "healthy" khi PostgreSQL đã sẵn sàng nhận kết nối
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # MQTT broker cho thiết bị ESP32 (hộp SOS).
+  # Cấu hình nằm ở ./mosquitto/config (mosquitto.conf, acl, passwd).
+  # ESP32 trong cùng WiFi gọi tới mqtt://<IP LAN của laptop>:1883
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: sos-care-mqtt
+    restart: unless-stopped
+    ports:
+      # Mở ra LAN để điện thoại/ESP32 cùng WiFi truy cập được.
+      - "1883:1883"   # MQTT TCP: ESP32, backend
+      - "9001:9001"   # MQTT over WebSocket: trang giả lập nút SOS trên trình duyệt
+    volumes:
+      - ./mosquitto/config:/mosquitto/config
+      - ./mosquitto/data:/mosquitto/data
+    healthcheck:
+      # Đăng nhập bằng user backend rồi đọc 1 message $SYS là biết broker sống.
+      # $$MQTT_PASSWORD trong container được lấy từ biến môi trường bên dưới.
+      test: ["CMD-SHELL", "mosquitto_sub -h 127.0.0.1 -p 1883 -u backend -P \"$${MQTT_PASSWORD}\" -t '$$SYS/broker/version' -C 1 -W 3 > /dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    environment:
+      # Chỉ dùng cho healthcheck ở trên; broker đọc mật khẩu từ file passwd.
+      MQTT_PASSWORD: ${MQTT_PASSWORD:?Thiếu MQTT_PASSWORD trong .env.dev}
+
+  backend:
+    build: .
+    container_name: sos-care-api
+    restart: unless-stopped
+    # init: true để tiến trình số 1 trong container nhận và chuyển tiếp tín hiệu tắt đúng cách
+    init: true
+    env_file: .env.dev
+    environment:
+      # Trong mạng Docker, backend gọi PostgreSQL bằng tên service "postgres"
+      # và cổng bên trong 5432, không phải localhost.
+      DB_HOST: postgres
+      DB_PORT: 5432
+      # Broker cũng gọi bằng tên service, cổng bên trong 1883
+      MQTT_URL: mqtt://mosquitto:1883
+    ports:
+      - "${PORT:?Thiếu PORT trong .env.dev}:${PORT}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mosquitto:
+        condition: service_healthy
+    volumes:
+      # Gắn thư mục src trên máy vào container: sửa code là nodemon tự chạy lại
+      - ./src:/app/src
+      - ./migrations:/app/migrations
+      - ./seeders:/app/seeders
+      # Ảnh upload lưu ra máy thật, xóa container không mất.
+      # Gắn cả thư mục public để trang giả lập nút SOS (public/simulator) có mặt trong container.
+      - ./public:/app/public
+    # Chạy migration trước (tạo bảng nếu chưa có, bỏ qua nếu đã đủ), rồi mới mở server.
+    # -L (legacy watch): bắt buộc trên Windows để nodemon thấy file thay đổi qua volume.
+    command: sh -c "npx sequelize-cli db:migrate && exec npx nodemon -L src/server.js"
+    healthcheck:
+      # $$PORT được shell trong container thay bằng PORT từ env_file
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:$${PORT}/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  postgres_data:
+    # Đặt tên cố định để không phụ thuộc tên project Compose
+    name: sos-care-postgres-data

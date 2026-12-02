@@ -1,0 +1,291 @@
+import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
+import '../../core/models/alert_model.dart';
+import '../../core/models/elderly_model.dart';
+import '../../core/models/facility_model.dart';
+import '../../services/api/api_client.dart';
+import '../../services/api/facilities_api_service.dart';
+import '../../core/state/app_state.dart';
+import '../../core/l10n/localization.dart';
+import '../../ui/buttons/big_button.dart';
+import '../map/widgets/map_preview_card.dart';
+import '../map/map_view_screen.dart';
+import '../../theme/app_icons.dart';
+import '../../theme/app_colors.dart';
+import '../../ui/common/app_icon.dart';
+import 'widgets/nearby_facility_card.dart';
+import 'widgets/alert_header_bar.dart';
+import 'widgets/alert_summary_box.dart';
+import 'widgets/emergency_actions.dart';
+
+/// Màn hình thông báo đẩy khẩn cấp khi xảy ra sự cố SOS
+class AlertDetailScreen extends StatefulWidget {
+  final AlertModel alert;
+
+  const AlertDetailScreen({super.key, required this.alert});
+
+  @override
+  State<AlertDetailScreen> createState() => _AlertDetailScreenState();
+}
+
+class _AlertDetailScreenState extends State<AlertDetailScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _blinkController;
+  bool _soundMuted = false;
+
+  List<FacilityModel> _facilities = const [];
+  bool _loadingFacilities = false;
+  String? _facilitiesError;
+  int _facilityRadius = 3000;
+
+  bool get _hasLocation =>
+      !(widget.alert.latitude == 0 && widget.alert.longitude == 0);
+
+  @override
+  void initState() {
+    super.initState();
+    // Tạo hiệu ứng nhấp nháy đỏ nền
+    _blinkController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    )..repeat(reverse: true);
+    if (_hasLocation) _loadFacilities();
+  }
+
+  @override
+  void didUpdateWidget(AlertDetailScreen old) {
+    super.didUpdateWidget(old);
+    if (old.alert.latitude != widget.alert.latitude ||
+        old.alert.longitude != widget.alert.longitude) {
+      _loadFacilities();
+    }
+  }
+
+  /// Tải cơ sở y tế gần vị trí sự cố để hiện trong thẻ gợi ý và trên bản đồ
+  /// xem trước. Bán kính 3 km, tự mở rộng 5 km nếu chưa có kết quả.
+  Future<void> _loadFacilities() async {
+    if (!_hasLocation) return;
+    setState(() {
+      _loadingFacilities = true;
+      _facilitiesError = null;
+      _facilities = const [];
+    });
+    var radius = 3000;
+    try {
+      var items = await FacilitiesApiService.instance.nearby(
+        latitude: widget.alert.latitude,
+        longitude: widget.alert.longitude,
+        radius: radius,
+        limit: 20,
+      );
+      if (items.isEmpty) {
+        radius = 5000;
+        items = await FacilitiesApiService.instance.nearby(
+          latitude: widget.alert.latitude,
+          longitude: widget.alert.longitude,
+          radius: radius,
+          limit: 20,
+        );
+      }
+      if (!mounted) return;
+      setState(() {
+        _facilities = items;
+        _facilityRadius = radius;
+        _loadingFacilities = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _facilitiesError = e.message;
+        _loadingFacilities = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _facilitiesError = Localization.translate('mapFacilityError');
+        _loadingFacilities = false;
+      });
+    }
+  }
+
+  void _openMap(BuildContext context, ElderlyModel relative) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MapViewScreen(elderly: relative, alert: widget.alert),
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _blinkController.dispose();
+    super.dispose();
+  }
+
+  /// Xử lý thoát màn hình: xác nhận alert + pop về home.
+  /// Dùng cho cả nút X, nút "Đã xử lý" và phím Back hệ thống.
+  Future<void> _confirmAndClose() async {
+    final nav = Navigator.of(context);
+    try {
+      await AppState().acknowledgeAlert(widget.alert.id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Xác nhận thất bại, vui lòng thử lại'),
+            backgroundColor: AppColors.danger,
+          ),
+        );
+      }
+    }
+    if (nav.mounted && nav.canPop()) {
+      nav.pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = AppState();
+    final relative = state.relatives
+        .where((e) => e.id == widget.alert.elderlyId)
+        .firstOrNull;
+    if (relative == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: Text('Không tìm thấy người thân')),
+      );
+    }
+
+    // PopScope: cho phép bấm Back hệ thống (Android/Windows desktop) để thoát.
+    // Trên desktop không có nút back vật lý, nên nếu chỉ dựa vào nút "Đã xử lý"
+    // ở dưới cùng thì user không thấy được khi chưa scroll.
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          // Đảm bảo acknowledge để không bị re-push ngay sau khi back
+          state.acknowledgeAlert(widget.alert.id);
+        }
+      },
+      child: Scaffold(
+        body: AnimatedBuilder(
+          animation: _blinkController,
+          builder: (context, child) {
+            // Nhấp nháy màu đỏ mờ/rực rỡ làm màu nền khẩn cấp
+            final pulseColor = Color.lerp(
+              AppColors.dangerDeep,
+              AppColors.danger,
+              _blinkController.value,
+            );
+
+            return Container(color: pulseColor, child: child);
+          },
+          child: SafeArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header khẩn cấp
+                AlertHeaderBar(
+                  soundMuted: _soundMuted,
+                  onToggleSound: () =>
+                      setState(() => _soundMuted = !_soundMuted),
+                  onClose: _confirmAndClose,
+                ),
+
+                Expanded(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(16.0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // Nội dung cảnh báo chính
+                        AlertSummaryBox(
+                          alert: widget.alert,
+                          deviceCode: relative.wearableDevice,
+                        ),
+                        const SizedBox(height: 16),
+
+                        // Bản đồ dẫn đường khẩn cấp
+                        const Row(
+                          children: [
+                            AppIcon(
+                              AppIcons.map,
+                              color: Colors.white,
+                              size: 14,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'BẢN ĐỒ CHỈ ĐƯỜNG CỨU HỘ',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        MapPreviewCard(
+                          elderly: relative,
+                          incident:
+                              (widget.alert.latitude == 0 &&
+                                  widget.alert.longitude == 0)
+                              ? null
+                              : LatLng(
+                                  widget.alert.latitude,
+                                  widget.alert.longitude,
+                                ),
+                          incidentTime: widget.alert.time,
+                          height: 260,
+                          facilities: _facilities.take(5).toList(),
+                          onOpen: () => _openMap(context, relative),
+                        ),
+                        if (_hasLocation) ...[
+                          const SizedBox(height: 20),
+                          NearbyFacilityCard(
+                            facilities: _facilities,
+                            loading: _loadingFacilities,
+                            error: _facilitiesError,
+                            radiusMeters: _facilityRadius,
+                            onRetry: _loadFacilities,
+                            onOpenMap: () => _openMap(context, relative),
+                          ),
+                        ],
+                        const SizedBox(height: 20),
+
+                        // Thao tác khẩn cấp
+                        EmergencyActions(relative: relative),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  ),
+                ),
+
+                // NÚT XÁC NHẬN ĐÃ XỬ LÝ — cố định ở đáy màn hình, luôn hiển thị
+                // để user không cần scroll mới thấy được.
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    border: const Border(
+                      top: BorderSide(color: Colors.white24),
+                    ),
+                  ),
+                  child: BigButton(
+                    label: Localization.translate('confirmAlert'),
+                    icon: AppIcons.checkCircle,
+                    color: AppColors.dangerDeep,
+                    fontSize: 18,
+                    iconSize: 32,
+                    height: 64,
+                    onPressed: _confirmAndClose,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

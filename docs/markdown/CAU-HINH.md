@@ -1,0 +1,68 @@
+# Cấu hình
+
+## 1. Biến môi trường backend
+
+Backend đọc `backend/.env.dev` khi phát triển và `backend/.env.production` khi `NODE_ENV=production`. Danh sách đầy đủ kèm giải thích nằm trong [backend/.env.example](../../backend/.env.example).
+
+| Nhóm | Bắt buộc | Thiếu thì sao |
+|---|---|---|
+| `PORT`, `DB_*`, `JWT_SECRET` | Có | Server không khởi động và báo tên biến thiếu |
+| `MQTT_*` | Có khi chạy Docker | Broker không khởi động |
+| `GOOGLE_CLIENT_ID` | Không | Đăng nhập Google tắt |
+| `DEVICE_TOKEN` | Không | Không kiểm tra thiết bị |
+| `AI_*` | Không | Riêng trợ lý AI báo lỗi 503 |
+
+File chứa bí mật (`.env.dev`, `.env.production`, `backend/mosquitto/config/passwd`) **không được commit và không gửi kèm mã nguồn**. Người nhận bàn giao tự tạo giá trị mới.
+
+## 2. Tham số lúc chạy app (`--dart-define`)
+
+| Tên | Ý nghĩa | Mặc định |
+|---|---|---|
+| `API_URL` | Địa chỉ backend | `http://localhost:8081` |
+| `GOOGLE_CLIENT_ID` | Web Client ID của Google | trống |
+| `MAPTILER_KEY` | Key bản đồ vệ tinh MapTiler | trống, dùng ảnh vệ tinh Esri (chỉ nên dùng khi demo) |
+
+## 3. Đăng nhập bằng Google
+
+Quy tắc của app: Google **chỉ để đăng nhập**. Người dùng phải đăng ký bằng form trước, sau đó đăng nhập Google bằng đúng email đó.
+
+1. Vào [Google Cloud Console](https://console.cloud.google.com/), tạo project.
+2. Cấu hình màn hình đồng ý OAuth (OAuth consent screen / Google Auth Platform). Khi còn ở chế độ thử nghiệm thì thêm email vào danh sách người dùng thử.
+3. Tạo OAuth Client loại **Ứng dụng web**. Thêm `http://localhost:5000` vào "Authorized JavaScript origins".
+4. Muốn đăng nhập trên Android thì tạo thêm Client loại **Android**: package `com.example.kltn_thanhtruc` và mã SHA-1 lấy bằng lệnh dưới.
+
+```powershell
+cd frontend\android; .\gradlew signingReport
+```
+
+5. Ghi **Web** Client ID (không phải Android) vào `backend\.env.dev`:
+
+```text
+GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com
+```
+
+6. Ghi cùng mã đó vào `--dart-define=GOOGLE_CLIENT_ID=...` ở cả hai cấu hình trong `.vscode/launch.json`, rồi khởi động lại backend và bấm F5. Chạy web phải dùng cổng 5000 (cấu hình Chrome đã đặt sẵn).
+
+Không cần client secret.
+
+## 4. Mã QR của thiết bị
+
+Nội dung mã QR chỉ là **đúng mã thiết bị**, ví dụ `ELDERLY-001`: tối đa 30 ký tự, một dòng, không phải đường link. Tạo bằng bất kỳ trang tạo QR nào rồi in dán lên thiết bị. Quy tắc đọc nằm ở `frontend/lib/features/device/utils/device_qr.dart`.
+
+Quét được trên Android, iOS và web (cần cho phép camera). Không quét được thì gõ tay.
+
+## 5. Trợ lý AI
+
+Backend gọi API chuẩn OpenAI-compatible (`{AI_BASE_URL}/chat/completions`).
+
+| Nhà cung cấp | `AI_BASE_URL` | Ví dụ `AI_MODEL` |
+|---|---|---|
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+| OpenAI | `https://api.openai.com/v1` | `gpt-4o-mini` |
+| Ollama (chạy trên máy) | `http://localhost:11434/v1` | `llama3.2` |
+
+Khi backend chạy trong Docker mà dùng Ollama trên máy thật thì thay `localhost` bằng `host.docker.internal`.
+
+## 6. Tìm cơ sở y tế
+
+Dữ liệu từ OpenStreetMap qua Overpass API, không cần key. Mạng chặn máy chủ mặc định thì đặt `OVERPASS_URL` trong file môi trường.

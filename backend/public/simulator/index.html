@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Giả lập hộp SOS ESP32 — MQTT</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --card: #18232f;
+    --line: #263544;
+    --text: #e6edf3;
+    --muted: #93a4b5;
+    --accent: #22b8cf;
+    --danger: #e03131;
+    --ok: #2f9e44;
+    --warn: #f08c00;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px;
+    background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif;
+  }
+  h1 { font-size: 20px; margin: 0; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .topbar { justify-content: space-between; margin-bottom: 18px; }
+  .pill {
+    padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 600;
+    background: #33414f; color: var(--text);
+  }
+  .pill.online { background: var(--ok); }
+  .pill.connecting { background: var(--warn); }
+  .pill.error { background: var(--danger); }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 16px; margin-bottom: 16px;
+  }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input {
+    width: 100%; padding: 9px 10px; border-radius: 8px;
+    border: 1px solid var(--line); background: #101a24; color: var(--text); font: inherit;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button {
+    font: inherit; font-weight: 600; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: #223142; color: var(--text); padding: 10px 16px;
+  }
+  button:hover { border-color: var(--accent); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #06222a; }
+  button.flash { animation: flash .55s ease 4; }
+  @keyframes flash { 50% { box-shadow: 0 0 0 10px rgba(34, 184, 207, 0); } 0%, 100% { box-shadow: 0 0 0 2px rgba(34, 184, 207, .8); } }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .sos-wrap { display: grid; place-items: center; gap: 14px; padding: 10px 0 4px; }
+  .sos-btn {
+    width: 220px; height: 220px; border-radius: 50%; border: 0;
+    background: radial-gradient(circle at 50% 35%, #ff6b6b, #c92a2a 70%);
+    color: #fff; font-size: 30px; font-weight: 800; letter-spacing: 1px;
+    box-shadow: 0 12px 30px rgba(224, 49, 49, .35), inset 0 -6px 18px rgba(0, 0, 0, .35);
+    user-select: none; -webkit-user-select: none; touch-action: none;
+  }
+  .sos-btn:active { transform: translateY(2px); }
+  .sos-btn.holding { filter: brightness(1.15); }
+  .sos-hint { color: var(--muted); font-size: 13px; text-align: center; }
+  .alarm {
+    display: none; align-items: center; gap: 10px; justify-content: center;
+    padding: 12px; border-radius: 10px; font-weight: 700;
+    background: rgba(224, 49, 49, .15); border: 1px solid var(--danger); color: #ff8787;
+  }
+  .alarm.show { display: flex; }
+  .lamp {
+    width: 14px; height: 14px; border-radius: 50%; background: #6b7280;
+  }
+  .alarm.show .lamp { background: var(--danger); animation: blink .3s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  #log { height: 210px; overflow: auto; font: 12.5px/1.55 ui-monospace, Consolas, monospace; }
+  #log div { padding: 2px 0; border-bottom: 1px dashed rgba(255, 255, 255, .05); }
+  #log .t { color: #64748b; }
+  #log .send { color: #ffc9c9; }
+  #log .recv { color: #96f2d7; }
+  #log .err { color: #ffa8a8; }
+  details summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+  code { background: #0b131b; padding: 2px 6px; border-radius: 5px; font-size: 12.5px; }
+  pre { background: #0b131b; padding: 12px; border-radius: 8px; overflow: auto; font-size: 12.5px; }
+  .muted { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+
+<div class="row topbar">
+  <h1>Giả lập hộp SOS ESP32 (MQTT)</h1>
+  <span id="status" class="pill">Chưa kết nối</span>
+</div>
+
+<div class="card">
+  <h2>Kết nối broker</h2>
+  <div class="grid">
+    <div>
+      <label for="url">Broker WebSocket</label>
+      <input id="url" placeholder="ws://localhost:9001" />
+    </div>
+    <div>
+      <label for="user">User (tài khoản thiết bị)</label>
+      <input id="user" placeholder="SOS_BOX_01" />
+    </div>
+    <div>
+      <label for="pass">Mật khẩu thiết bị</label>
+      <input id="pass" type="password" placeholder="MQTT_DEVICE_PASSWORD trong .env.dev" />
+    </div>
+    <div>
+      <label for="device">device_id trong payload</label>
+      <input id="device" placeholder="SOS_BOX_01" />
+    </div>
+    <div>
+      <label for="lat">Vĩ độ (lat)</label>
+      <input id="lat" inputmode="decimal" />
+    </div>
+    <div>
+      <label for="lng">Kinh độ (lng)</label>
+      <input id="lng" inputmode="decimal" />
+    </div>
+  </div>
+  <div class="row" style="margin-top:14px">
+    <button id="connect" class="primary">Kết nối</button>
+    <button id="disconnect">Ngắt</button>
+    <span class="muted">Mật khẩu chỉ lưu trong localStorage của trình duyệt này.</span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Nút SOS (giữ 3 giây)</h2>
+  <div class="sos-wrap">
+    <button id="sos" class="sos-btn">GIỮ 3s</button>
+    <div id="sosHint" class="sos-hint">Nhấn và giữ 3 giây, nhả sớm để huỷ — giống hộp SOS thật.</div>
+    <div id="alarm" class="alarm"><span class="lamp"></span><span id="alarmText">CÒI VÀ ĐÈN ĐANG BÁO ĐỘNG</span></div>
+    <button id="silence">Tắt còi tại máy này</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Nhật ký</h2>
+  <div id="log"></div>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Cách dùng &amp; kiểm chứng</summary>
+    <div class="muted" style="margin-top:10px">
+      <p>Trang này đóng vai hộp SOS: publish <code>esp32/sos/canhbao</code> bằng tài khoản thiết bị
+      (mặc định <code>SOS_BOX_01</code>), và lắng nghe <code>esp32/sos/lenh</code> để biết lệnh tắt còi
+      do backend gửi xuống. Bật/tắt còi, đèn chớp, đếm ngược 3-2-1 đều mô phỏng theo firmware thật.</p>
+      <p>Mở trang tại <code>http://localhost:8081/simulator/</code> (hoặc <code>http://&lt;IP LAN&gt;:8081/simulator/</code>
+      từ điện thoại). Cần cổng <b>9001</b> của Mosquitto và đúng user/mật khẩu trong
+      <code>backend/.env.dev</code>.</p>
+      <p>Trang chỉ có quyền của thiết bị nên <b>không gửi được lệnh OFF</b> (ACL chỉ cho backend ghi
+      <code>esp32/sos/lenh</code>). Muốn thử chiều ngược, chạy trên máy:</p>
+      <pre>cd backend
+docker exec sos-care-mqtt mosquitto_pub -h 127.0.0.1 \
+  -u backend -P &lt;MQTT_PASSWORD&gt; -t esp32/sos/lenh -m OFF</pre>
+      <p class="muted">Lưu ý: <code>device_id</code> nằm trong payload nên một thiết bị đã xác thực vẫn có thể
+      khai mã của hộp khác. Khi nâng cấp nên đưa mã thiết bị vào topic (<code>esp32/&lt;code&gt;/sos</code>)
+      và dùng ACL theo mẫu <code>%u</code>.</p>
+    </div>
+  </details>
+</div>
+
+<script src="./mqtt.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const TOPIC_ALERT = 'esp32/sos/canhbao';
+const TOPIC_CMD = 'esp32/sos/lenh';
+const HOLD_MS = 3000;
+const STORE_KEY = 'sosSim.config';
+
+let client = null;
+let holdTimer = null;
+let holdStart = 0;
+let triggered = false;
+let beepTimer = null;
+let audioCtx = null;
+
+/* ---------- cấu hình ---------- */
+function defaultUrl() {
+  const host = location.hostname || 'localhost';
+  return `ws://${host}:9001`;
+}
+
+function loadConfig() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (e) { saved = {}; }
+  $('url').value = saved.url || defaultUrl();
+  $('user').value = saved.user || 'SOS_BOX_01';
+  $('pass').value = saved.pass || '';
+  $('device').value = saved.device || 'SOS_BOX_01';
+  $('lat').value = saved.lat || '10.762622';
+  $('lng').value = saved.lng || '106.660172';
+}
+
+function readConfig() {
+  return {
+    url: $('url').value.trim(),
+    user: $('user').value.trim(),
+    pass: $('pass').value,
+    device: $('device').value.trim(),
+    lat: Number($('lat').value),
+    lng: Number($('lng').value),
+  };
+}
+
+function saveConfig(cfg) {
+  localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+}
+
+/* ---------- nhật ký ---------- */
+function log(message, kind = '') {
+  const line = document.createElement('div');
+  const time = new Date().toLocaleTimeString('vi-VN');
+  line.innerHTML = `<span class="t">${time}</span> <span class="${kind}"></span>`;
+  line.lastElementChild.textContent = message;
+  $('log').prepend(line);
+}
+
+function setStatus(text, cls = '') {
+  const pill = $('status');
+  pill.textContent = text;
+  pill.className = 'pill ' + cls;
+}
+
+/* ---------- kết nối ---------- */
+function connect() {
+  const cfg = readConfig();
+  if (!cfg.url || !cfg.user) {
+    log('Thiếu URL broker hoặc user', 'err');
+    return;
+  }
+  if (!cfg.pass) {
+    log('Thiếu mật khẩu thiết bị (MQTT_DEVICE_PASSWORD trong backend/.env.dev)', 'err');
+    return;
+  }
+  localStorage.setItem(STORE_KEY, JSON.stringify(cfg));
+
+  if (client) client.end(true);
+  setStatus('Đang kết nối…', 'connecting');
+
+  client = mqtt.connect(cfg.url, {
+    username: cfg.user,
+    password: cfg.pass,
+    clientId: `web-sos-${Math.random().toString(16).slice(2, 8)}`,
+    clean: true,
+    reconnectPeriod: 2000,
+    connectTimeout: 5000,
+    protocolVersion: 4,
+  });
+
+  client.on('connect', () => {
+    setStatus('Đã kết nối', 'online');
+    log(`Kết nối ${cfg.url} với user ${cfg.user}`, 'recv');
+    client.subscribe(TOPIC_CMD, { qos: 0 }, (err) => {
+      if (err) log(`Không subscribe được ${TOPIC_CMD}: ${err.message}`, 'err');
+      else log(`Đang nghe ${TOPIC_CMD} (lệnh tắt còi từ backend)`, 'recv');
+    });
+  });
+
+  client.on('reconnect', () => setStatus('Đang kết nối lại…', 'connecting'));
+  client.on('close', () => { if (client) setStatus('Mất kết nối', 'error'); });
+  client.on('error', (err) => {
+    setStatus('Lỗi', 'error');
+    log(`Lỗi broker: ${err.message} — kiểm tra cổng 9001, user/mật khẩu, allow_anonymous=false`, 'err');
+  });
+
+  client.on('message', (topic, payload) => {
+    const text = payload.toString();
+    log(`NHẬN ${topic}: ${text}`, 'recv');
+    if (topic === TOPIC_CMD && (text.trim() === 'OFF' || text.trim() === 'TAT_COI')) {
+      stopAlarm();
+      $('alarmText').textContent = 'ĐÃ NHẬN LỆNH OFF — còi tắt';
+      log('Backend yêu cầu tắt còi: đã tắt', 'recv');
+    }
+  });
+}
+
+function disconnect() {
+  if (client) { client.end(true); client = null; }
+  setStatus('Chưa kết nối');
+  log('Đã ngắt kết nối', '');
+}
+
+/* ---------- giữ nút 3 giây ---------- */
+function renderHold(elapsed) {
+  const btn = $('sos');
+  if (elapsed <= 0) {
+    btn.textContent = 'GIỮ 3s';
+    btn.style.filter = '';
+    $('sosHint').textContent = 'Nhấn và giữ 3 giây, nhả sớm để huỷ — giống hộp SOS thật.';
+    return;
+  }
+  const remain = Math.max(1, Math.ceil((HOLD_MS - elapsed) / 1000));
+  btn.textContent = `CÒN ${remain}s`;
+  btn.style.filter = `brightness(${1 + (Math.min(100, (elapsed / HOLD_MS) * 100) / 100) * 0.35})`;
+  $('sosHint').textContent = remain > 1 ? `Còn ${remain} giây… (nhả tay để huỷ)` : 'Còn 1 giây…';
+}
+
+function startHold(event) {
+  if (holdTimer) return;
+  event.preventDefault();
+  holdStart = Date.now();
+  triggered = false;
+  $('sos').classList.add('holding');
+  renderHold(1);
+  log('Bắt đầu giữ nút', '');
+  holdTimer = setInterval(() => {
+    const elapsed = Date.now() - holdStart;
+    if (elapsed >= HOLD_MS) {
+      clearInterval(holdTimer);
+      holdTimer = null;
+      triggered = true;
+      renderHold(HOLD_MS);
+      publishSos();
+      startAlarm();
+      return;
+    }
+    renderHold(elapsed);
+  }, 100);
+}
+
+function cancelHold() {
+  if (holdTimer) { clearInterval(holdTimer); holdTimer = null; }
+  $('sos').classList.remove('holding');
+  if (!triggered && holdStart) log('Đã huỷ (nhả tay trước 3 giây)', '');
+  if (!triggered) renderHold(0);
+}
+
+/* ---------- gửi SOS ---------- */
+function publishSos() {
+  const cfg = readConfig();
+  const payload = {
+    device_id: cfg.device,
+    status: 'EMERGENCY_SOS',
+    lat: cfg.lat,
+    lng: cfg.lng,
+    msg: 'NGUOI LON TUOI DA BAM NUT SOS KHAN CAP!',
+  };
+  const body = JSON.stringify(payload);
+
+  if (!client || !client.connected) {
+    flashConnect();
+    log(`CHƯA KẾT NỐI — bấm "Kết nối" ở khung phía trên (cần mật khẩu thiết bị) rồi giữ nút lại. Payload lẽ ra là: ${body}`, 'err');
+    return;
+  }
+  client.publish(TOPIC_ALERT, body, { qos: 0, retain: false }, (err) => {
+    if (err) log(`Gửi thất bại: ${err.message}`, 'err');
+    else log(`ĐÃ GỬI ${TOPIC_ALERT}: ${body}`, 'send');
+  });
+}
+
+/* ---------- còi + đèn ---------- */
+function startAlarm() {
+  $('alarm').classList.add('show');
+  $('alarmText').textContent = 'CÒI VÀ ĐÈN ĐANG BÁO ĐỘNG (mô phỏng trên trình duyệt)';
+  if (beepTimer) return;
+
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {
+    log('Trình duyệt không cho phát âm thanh, chỉ hiện cảnh báo', 'err');
+    return;
+  }
+
+  beepTimer = setInterval(() => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.value = 880;
+    gain.gain.value = 0.06;
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.12);
+  }, 300);
+}
+
+function stopAlarm() {
+  if (beepTimer) { clearInterval(beepTimer); beepTimer = null; }
+  $('alarm').classList.remove('show');
+  $('alarmText').textContent = 'CÒI VÀ ĐÈN ĐANG BÁO ĐỘNG';
+}
+
+/* ---------- khởi động ---------- */
+function flashConnect() {
+  const btn = $('connect');
+  btn.classList.remove('flash');
+  void btn.offsetWidth; // ép trình duyệt chạy lại animation
+  btn.classList.add('flash');
+  btn.textContent = 'Bấm Kết nối trước';
+  setTimeout(() => {
+    btn.textContent = 'Kết nối';
+    btn.classList.remove('flash');
+  }, 2400);
+}
+
+loadConfig();
+$('connect').addEventListener('click', connect);
+$('disconnect').addEventListener('click', disconnect);
+$('silence').addEventListener('click', () => { stopAlarm(); log('Tắt còi tại máy này', ''); });
+
+const sosBtn = $('sos');
+sosBtn.addEventListener('pointerdown', startHold);
+sosBtn.addEventListener('pointerup', cancelHold);
+sosBtn.addEventListener('pointerleave', cancelHold);
+sosBtn.addEventListener('pointercancel', cancelHold);
+sosBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+log('Sẵn sàng. Nhập mật khẩu thiết bị rồi bấm Kết nối.', '');
+
+// Nếu lần trước đã lưu mật khẩu trong localStorage thì tự kết nối lại
+if ($('pass').value) {
+  log('Tự kết nối lại bằng cấu hình đã lưu…', '');
+  connect();
+} else {
+  flashConnect();
+}
+</script>
+</body>
+</html>

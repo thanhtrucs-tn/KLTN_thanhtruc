@@ -1,0 +1,62 @@
+name: kltn_thanhtruc
+description: "SOS Care: ứng dụng cho người chăm sóc theo dõi người cao tuổi và nhận cảnh báo SOS."
+
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.12.0
+  flutter: ">=3.41.0"
+
+
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.2
+  http: ^1.2.2
+
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  # Mở Google Maps để chỉ đường từ màn bản đồ
+  url_launcher: ^6.3.1
+  # Chọn ảnh từ thư viện / camera
+  image_picker: ^1.1.2
+
+  # Kết nối realtime tới SOS Care backend
+  socket_io_client: ^2.0.3
+
+  # Thông báo đẩy nội bộ cho cảnh báo SOS / té ngã
+  flutter_local_notifications: ^22.0.1
+
+  font_awesome_flutter: ^11.0.0
+  google_sign_in: ^7.2.0
+  google_sign_in_web: ^1.1.3
+  mobile_scanner: ^7.5.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+
+  flutter_lints: ^6.0.0
+
+
+
+# The following section is specific to Flutter packages.
+flutter:
+
+  uses-material-design: true
+
+  assets:
+    - assets/mascot/
+    - assets/logo/
+
+# Ghim bản cũ của path_provider (kéo theo bởi flutter_secure_storage).
+# Bản mới dùng "native assets" (objective_c, jni) và lỗi build trên Windows khi Flutter
+# nằm trong thư mục có dấu cách như C:\Program Files\flutter.
+# Có thể bỏ khi chuyển Flutter sang đường dẫn không dấu cách (vd C:\flutter).
+dependency_overrides:
+  path_provider_foundation: 2.4.1
+  path_provider_android: 2.2.17

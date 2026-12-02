@@ -1,0 +1,37 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "SOS Care: Điện thoại (cùng Wi-Fi)",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "frontend",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=API_URL=http://${input:ipLaptop}:8081",
+        "--dart-define=GOOGLE_CLIENT_ID=296095955975-1g9q5hs3l4c1iespr7mpjnou7ffdpkou.apps.googleusercontent.com"
+      ]
+    },
+    {
+      "name": "SOS Care: Chrome",
+      "type": "dart",
+      "request": "launch",
+      "cwd": "frontend",
+      "program": "lib/main.dart",
+      "deviceId": "chrome",
+      "toolArgs": [
+        "--web-port",
+        "5000",
+        "--dart-define=GOOGLE_CLIENT_ID=296095955975-1g9q5hs3l4c1iespr7mpjnou7ffdpkou.apps.googleusercontent.com"
+      ]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "ipLaptop",
+      "type": "promptString",
+      "description": "IPv4 Wi-Fi của laptop (xem bằng lệnh ipconfig)",
+      "default": "192.168.50.211"
+    }
+  ]
+}
