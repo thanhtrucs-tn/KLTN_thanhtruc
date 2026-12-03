@@ -3,6 +3,7 @@ const path = require('path');
 const { sequelize, Relative, EmergencyContact, Device, Location, DeviceStatus } = require('../../models');
 const { AVATAR_DIR } = require('../../middleware/uploadMiddleware');
 const AppError = require('../../utils/AppError');
+const { setSiren } = require('../device/mqttBridge');
 const { success } = require('../../utils/response');
 
 // Mọi API ở đây đều chạy sau authMiddleware, nên req.user.id là id tài khoản đang đăng nhập.
@@ -274,4 +275,31 @@ async function uploadAvatar(req, res, next) {
   }
 }
 
-module.exports = { list, getById, create, update, remove, uploadAvatar };
+// POST /api/relatives/:id/siren   body { on: true | false }
+async function siren(req, res, next) {
+  try {
+    const relative = await findOwnRelative(req.params.id, req.user.id, { include: 'device' });
+    if (!relative.device) {
+      throw new AppError('Người thân chưa ghép thiết bị', 409);
+    }
+    const { on } = req.body;
+    // Thiết bị mất kết nối sẽ không nhận được lệnh bật. Lệnh tắt thì cứ gửi.
+    if (on) {
+      const status = await DeviceStatus.findOne({
+        where: { deviceId: relative.device.id },
+        order: [['timestamp', 'DESC'], ['id', 'DESC']],
+      });
+      if (!status || !status.isOnline) {
+        throw new AppError('Thiết bị đang mất kết nối', 409);
+      }
+    }
+    if (!(await setSiren(on))) {
+      throw new AppError('Máy chủ chưa gửi được lệnh tới thiết bị', 503);
+    }
+    return success(res, { on }, on ? 'Đã gửi lệnh bật còi' : 'Đã gửi lệnh tắt còi');
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { list, getById, create, update, remove, uploadAvatar, siren };

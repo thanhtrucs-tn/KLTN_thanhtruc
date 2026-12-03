@@ -179,9 +179,18 @@ function startMqttBridge() {
   });
 }
 
-// Gửi lệnh tắt còi về thiết bị
-function stopSiren() {
-  if (client) client.publish(config.deviceMqtt.commandTopic, 'OFF');
+// Gửi lệnh bật/tắt còi về thiết bị. Trả về false nếu chưa nối được broker hoặc gửi lỗi.
+// Không đặt retain, nếu không thiết bị sẽ nhận lại lệnh cũ mỗi lần nối lại.
+function setSiren(on) {
+  if (!client || !client.connected) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    client.publish(config.deviceMqtt.commandTopic, on ? 'ON' : 'OFF', { qos: 1 }, (err) => resolve(!err));
+  });
 }
 
-module.exports = { startMqttBridge, stopSiren, parseAlert, parseLocation };
+// Gửi lệnh tắt còi (khi xác nhận cảnh báo SOS)
+function stopSiren() {
+  setSiren(false);
+}
+
+module.exports = { startMqttBridge, setSiren, stopSiren, parseAlert, parseLocation };

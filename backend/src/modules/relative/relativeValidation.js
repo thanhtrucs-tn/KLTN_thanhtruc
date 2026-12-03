@@ -29,4 +29,9 @@ const updateRelativeSchema = createRelativeSchema.keys({
   name: Joi.string().trim().max(255),
 });
 
-module.exports = { contactSchema, createRelativeSchema, updateRelativeSchema };
+// Body bật/tắt còi từ xa, POST /api/relatives/:id/siren
+const sirenSchema = Joi.object({
+  on: Joi.boolean().required(),
+});
+
+module.exports = { contactSchema, createRelativeSchema, updateRelativeSchema, sirenSchema };

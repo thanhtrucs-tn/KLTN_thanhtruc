@@ -62,7 +62,7 @@ MQTT_TOPIC_CMD=esp32/sos/lenh
 |---|---|---|
 | `esp32/sos/canhbao` | ESP32 | `{"device_id":"SOS_BOX_01","status":"EMERGENCY_SOS","lat":10.76,"lng":106.66,"gps_fix":true}` |
 | `esp32/sos/vitri` | ESP32, mỗi 5 giây | `{"device_id":"SOS_BOX_01","gps_fix":false}`, thêm `lat`, `lng` khi có GPS, `battery` (0–100) nếu đo được pin |
-| `esp32/sos/lenh` | backend | `OFF` (tắt còi), gửi khi người dùng xác nhận cảnh báo SOS |
+| `esp32/sos/lenh` | backend | `ON` (bật còi từ xa), `OFF` (tắt còi, cũng gửi khi người dùng xác nhận cảnh báo SOS) |
 
 Backend xử lý:
 
@@ -70,6 +70,17 @@ Backend xử lý:
 - SOS lặp lại trong 30 giây khi cảnh báo trước chưa xác nhận thì bỏ qua.
 - Nhận tin `vitri` thì thiết bị **đang kết nối**; im lặng quá 30 giây thì **mất kết nối**. Nếu backend khởi động lại đúng lúc thiết bị đã tắt, trạng thái cũ được giữ tới khi thiết bị gửi lại.
 - Tin retained bị bỏ qua. Không publish `OFF` dạng retained, vì thiết bị sẽ tự tắt còi mỗi lần nối lại.
+
+Báo động từ xa: app gọi `POST /api/relatives/:id/siren` với `{"on": true}` hoặc `{"on": false}`. Thiết bị mất kết nối thì lệnh bật bị từ chối. Thiết bị chưa gửi phản hồi, nên app không biết người đeo đã tự tắt còi hay chưa. Mọi thiết bị nghe chung topic lệnh đều kêu.
+
+Hàm `mqttCallback` trên ESP32 cần xử lý lệnh `ON`:
+
+```cpp
+if (message == "ON") {
+  sosAlert = true;       // loop() sẽ hú còi và nháy đèn
+  hasTriggered = false;  // bấm nút 1 cái là tắt
+}
+```
 
 Mã thiết bị của người thân trong app phải trùng `device_id` (ví dụ `SOS_BOX_01`).
 

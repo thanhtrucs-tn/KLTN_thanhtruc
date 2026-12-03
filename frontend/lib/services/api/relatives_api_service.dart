@@ -53,6 +53,11 @@ class RelativesApiService {
     await ApiClient.instance.delete('/api/relatives/$id');
   }
 
+  /// Bật hoặc tắt còi trên thiết bị của người thân (backend gửi qua MQTT).
+  Future<void> setSiren(int id, bool on) async {
+    await ApiClient.instance.post('/api/relatives/$id/siren', body: {'on': on});
+  }
+
   /// Bulk-replace toàn bộ contacts của 1 relative.
   Future<void> setContacts(int relativeId, List<String> contacts) async {
     await ApiClient.instance.put(
