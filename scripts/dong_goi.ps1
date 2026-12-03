@@ -19,7 +19,7 @@ $boThuMuc = @(
 )
 # File không đưa vào gói
 $boFile = @(
-    '.env', '.env.dev', '.env.production', '.env.local', 'passwd',
+    '.env', '.env.production', '.env.local', 'passwd',
     'local.properties', 'key.properties', '*.jks', '*.keystore',
     '.flutter-plugins-dependencies', '*.log', '*.iml', '*.docx', 'CLAUDE.md'
 )
@@ -29,7 +29,7 @@ if ($LASTEXITCODE -ge 8) { throw "Sao chép thất bại (robocopy mã $LASTEXIT
 
 # Kiểm tra lại lần nữa: còn file bí mật thì dừng, không tạo zip
 $biMat = Get-ChildItem -LiteralPath $tam -Recurse -Force -File | Where-Object {
-    ($_.Name -like '.env*' -and $_.Name -ne '.env.example') -or $_.Name -eq 'passwd'
+    ($_.Name -like '.env*' -and $_.Name -ne '.env.dev') -or $_.Name -eq 'passwd'
 }
 if ($biMat) {
     $danhSach = ($biMat | ForEach-Object { $_.FullName }) -join "`n"

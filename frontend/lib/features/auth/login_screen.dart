@@ -209,7 +209,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return AuthLayout(
       title: Localization.translate('authLoginTitle'),
-      subtitle: Localization.translate('authLoginSub'),
       footer: AuthSwitchLine(
         question: Localization.translate('noAccount'),
         action: Localization.translate('registerNow'),

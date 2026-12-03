@@ -14,9 +14,10 @@ const DeviceStatus = sequelize.define(
       type: DataTypes.INTEGER,
       allowNull: false,
     },
+    // null: thiết bị không đo được pin (API REST vẫn bắt buộc gửi, xem deviceValidation.js)
     batteryPercent: {
       type: DataTypes.SMALLINT,
-      allowNull: false,
+      allowNull: true,
       validate: { min: 0, max: 100 },
     },
     heartRateBpm: {

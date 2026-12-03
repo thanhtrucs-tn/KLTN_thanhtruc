@@ -1,6 +1,6 @@
 // Tạo lịch sử đo giả cho MỘT thiết bị để xem thử màn "Theo dõi sức khỏe" (CHỈ dùng trên DB dev/test).
 //   node scripts/seedHealthHistory.js <mã thiết bị> [số ngày, mặc định 60]
-//   (chạy trong Docker: docker compose --env-file .env.dev exec backend node scripts/seedHealthHistory.js ELDERLY-001)
+//   (chạy trong Docker: docker compose --env-file .env.production exec backend node scripts/seedHealthHistory.js ELDERLY-001)
 //
 // Mỗi 30 phút một lần đo: nhịp tim, SpO2, nhiệt độ dao động quanh mức bình thường,
 // thỉnh thoảng có một lần vượt ngưỡng và một lần thiết bị mất kết nối.

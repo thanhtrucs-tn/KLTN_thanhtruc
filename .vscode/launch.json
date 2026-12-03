@@ -31,7 +31,7 @@
       "id": "ipLaptop",
       "type": "promptString",
       "description": "IPv4 Wi-Fi của laptop (xem bằng lệnh ipconfig)",
-      "default": "192.168.50.211"
+      "default": "192.168.1.211"
     }
   ]
 }

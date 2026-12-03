@@ -243,7 +243,8 @@ class DeviceEventService {
         lastUpdated: _parseTime(p['timestamp']),
       ),
     );
-    if (battery >= 0 &&
+    // Thiết bị không đo pin (batteryPercent null) thì không báo pin thấp
+    if (p['batteryPercent'] != null &&
         battery <= 20 &&
         !_lowBatteryNotified.contains(relativeId)) {
       _lowBatteryNotified.add(relativeId);

@@ -11,9 +11,9 @@ function safeEqual(a, b) {
 }
 
 // Kiểm tra request đến từ thiết bị thật, không phải ai đó tự gửi SOS giả.
-// Thiết bị gửi kèm header:  X-Device-Token: <giá trị DEVICE_TOKEN trong .env.dev>
+// Thiết bị gửi kèm header:  X-Device-Token: <giá trị DEVICE_TOKEN trong .env.production>
 //
-// Nếu DEVICE_TOKEN để trống trong .env.dev thì bỏ qua bước kiểm tra
+// Nếu DEVICE_TOKEN để trống trong .env.production thì bỏ qua bước kiểm tra
 // (chỉ bật khi firmware đã gửi header này).
 function deviceAuthMiddleware(req, res, next) {
   if (!config.deviceToken) {

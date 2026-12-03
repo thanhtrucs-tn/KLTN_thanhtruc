@@ -2,17 +2,18 @@
 
 ## 1. Biến môi trường backend
 
-Backend đọc `backend/.env.dev` khi phát triển và `backend/.env.production` khi `NODE_ENV=production`. Danh sách đầy đủ kèm giải thích nằm trong [backend/.env.example](../../backend/.env.example).
+Backend đọc `backend/.env.production`. Danh sách biến cần khai báo kèm giải thích nằm trong file mẫu [backend/.env.dev](../../backend/.env.dev) (file này có trên Git nên không được điền mật khẩu hay API key).
 
 | Nhóm | Bắt buộc | Thiếu thì sao |
 |---|---|---|
 | `PORT`, `DB_*`, `JWT_SECRET` | Có | Server không khởi động và báo tên biến thiếu |
-| `MQTT_*` | Có khi chạy Docker | Broker không khởi động |
+| `MQTT_*` (trừ các biến dưới) | Có khi chạy Docker | Broker Mosquitto không khởi động |
+| `DEVICE_MQTT_URL`, `MQTT_TOPIC_*` | Không | Thiếu `DEVICE_MQTT_URL` thì backend không nhận tin từ ESP32 |
 | `GOOGLE_CLIENT_ID` | Không | Đăng nhập Google tắt |
 | `DEVICE_TOKEN` | Không | Không kiểm tra thiết bị |
 | `AI_*` | Không | Riêng trợ lý AI báo lỗi 503 |
 
-File chứa bí mật (`.env.dev`, `.env.production`, `backend/mosquitto/config/passwd`) **không được commit và không gửi kèm mã nguồn**. Người nhận bàn giao tự tạo giá trị mới.
+File chứa bí mật (`.env.production`, `backend/mosquitto/config/passwd`) **không được commit và không gửi kèm mã nguồn**. Người nhận bàn giao tự tạo giá trị mới.
 
 ## 2. Tham số lúc chạy app (`--dart-define`)
 
@@ -29,13 +30,13 @@ Quy tắc của app: Google **chỉ để đăng nhập**. Người dùng phải
 1. Vào [Google Cloud Console](https://console.cloud.google.com/), tạo project.
 2. Cấu hình màn hình đồng ý OAuth (OAuth consent screen / Google Auth Platform). Khi còn ở chế độ thử nghiệm thì thêm email vào danh sách người dùng thử.
 3. Tạo OAuth Client loại **Ứng dụng web**. Thêm `http://localhost:5000` vào "Authorized JavaScript origins".
-4. Muốn đăng nhập trên Android thì tạo thêm Client loại **Android**: package `com.example.kltn_thanhtruc` và mã SHA-1 lấy bằng lệnh dưới.
+4. Muốn đăng nhập trên Android thì tạo thêm Client loại **Android**: package `com.dev.kltn_thanhtruc` và mã SHA-1 lấy bằng lệnh dưới.
 
 ```powershell
 cd frontend\android; .\gradlew signingReport
 ```
 
-5. Ghi **Web** Client ID (không phải Android) vào `backend\.env.dev`:
+5. Ghi **Web** Client ID (không phải Android) vào `backend\.env.production`:
 
 ```text
 GOOGLE_CLIENT_ID=xxxxxxxx.apps.googleusercontent.com

@@ -11,7 +11,8 @@ import '../../../ui/common/motion.dart';
 /// biểu tượng bay nhẹ, phần dưới là tấm trắng bo góc trên chứa tiêu đề, form và dòng chuyển màn.
 class AuthLayout extends StatelessWidget {
   final String title;
-  final String subtitle;
+  /// Dòng mô tả nhỏ dưới tiêu đề; để null thì không hiện.
+  final String? subtitle;
   final List<Widget> children;
   final Widget footer;
   final bool showBack;
@@ -19,7 +20,7 @@ class AuthLayout extends StatelessWidget {
   const AuthLayout({
     super.key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.children,
     required this.footer,
     this.showBack = false,
@@ -78,15 +79,17 @@ class AuthLayout extends StatelessWidget {
                                         color: ink,
                                       ),
                                     ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      subtitle,
-                                      textAlign: TextAlign.center,
-                                      style: TextStyle(
-                                        fontSize: 13.5,
-                                        color: muted,
+                                    if (subtitle != null) ...[
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        subtitle!,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 13.5,
+                                          color: muted,
+                                        ),
                                       ),
-                                    ),
+                                    ],
                                     const SizedBox(height: 20),
                                     ...children,
                                     const Spacer(),
@@ -216,16 +219,6 @@ class _HeroState extends State<_Hero> with SingleTickerProviderStateMixin {
                   style: const TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.white,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  Localization.translate('brandSlogan'),
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.6,
                     color: AppColors.white,
                   ),
                 ),

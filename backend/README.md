@@ -2,7 +2,7 @@
 
 Node.js 20+, Express, PostgreSQL 16, Sequelize, Socket.IO, Mosquitto (MQTT), Docker.
 
-Cài đặt lần đầu: xem [README ở thư mục gốc](../README.md). Biến môi trường: xem [.env.example](.env.example).
+Cài đặt lần đầu: xem [README ở thư mục gốc](../README.md). Biến môi trường: xem [.env.dev](.env.dev).
 
 ## Lệnh
 

@@ -1,13 +1,13 @@
 # Nối thiết bị thật với SOS Care
 
-Có hai đường. **REST chạy được ngay.** MQTT mới có broker, còn thiếu phần backend nhận tin.
+Có hai đường. Hộp SOS ESP32 hiện dùng **MQTT**.
 
 | Đường | Tình trạng |
 |---|---|
-| ESP32 → REST (HTTP) → backend | Dùng được ngay |
-| ESP32 → MQTT → Mosquitto → backend | Broker xong, **backend chưa subscribe** |
+| ESP32 → REST (HTTP) → backend | Dùng được |
+| ESP32 → MQTT (`broker.hivemq.com`) → backend | Dùng được (`backend/src/modules/device/mqttBridge.js`) |
 
-Repo chưa có mã Arduino cho ESP32.
+Repo chưa lưu mã Arduino cho ESP32.
 
 ## 1. Chuẩn bị chung
 
@@ -47,38 +47,36 @@ Invoke-RestMethod -Method Post -Uri http://localhost:8081/api/sos -ContentType "
 
 App đang đăng nhập đúng tài khoản sẽ nhận cảnh báo ngay. Kết quả trả về có `delivered: false` nghĩa là mã chưa ghép với người thân nào.
 
-## 3. Cách B: MQTT
+## 3. Cách B: MQTT (đang dùng)
 
-### Đã có sẵn
+Cấu hình trong `backend/.env.production`:
 
-- Broker Mosquitto trong Docker: cổng `1883` (TCP) và `9001` (WebSocket).
-- Không cho đăng nhập ẩn danh. Tài khoản tạo bằng `npm run mqtt:setup` từ biến `MQTT_*`.
-- Phân quyền topic ở `backend/mosquitto/config/acl`.
-- Trang giả lập hộp SOS: `http://localhost:8081/simulator/`.
+```ini
+DEVICE_MQTT_URL=mqtt://broker.hivemq.com:1883
+MQTT_TOPIC_ALERT=esp32/sos/canhbao
+MQTT_TOPIC_LOC=esp32/sos/vitri
+MQTT_TOPIC_CMD=esp32/sos/lenh
+```
 
 | Topic | Ai gửi | Nội dung |
 |---|---|---|
-| `esp32/sos/canhbao` | ESP32 | `{"device_id":"SOS_BOX_01","status":"EMERGENCY_SOS","lat":10.76,"lng":106.66,"msg":"..."}` |
-| `esp32/sos/lenh` | backend | `OFF` (tắt còi) |
+| `esp32/sos/canhbao` | ESP32 | `{"device_id":"SOS_BOX_01","status":"EMERGENCY_SOS","lat":10.76,"lng":106.66,"gps_fix":true}` |
+| `esp32/sos/vitri` | ESP32, mỗi 5 giây | `{"device_id":"SOS_BOX_01","gps_fix":false}`, thêm `lat`, `lng` khi có GPS, `battery` (0–100) nếu đo được pin |
+| `esp32/sos/lenh` | backend | `OFF` (tắt còi), gửi khi người dùng xác nhận cảnh báo SOS |
 
-Cấu hình trên ESP32: máy chủ là IPv4 của laptop, cổng `1883`, tài khoản `MQTT_DEVICE_CODE` / `MQTT_DEVICE_PASSWORD`. Không gửi tin SOS dạng **retained**.
+Backend xử lý:
 
-Xem tin ESP32 gửi lên:
+- `gps_fix: false` thì không lưu tọa độ.
+- SOS lặp lại trong 30 giây khi cảnh báo trước chưa xác nhận thì bỏ qua.
+- Nhận tin `vitri` thì thiết bị **đang kết nối**; im lặng quá 30 giây thì **mất kết nối**. Nếu backend khởi động lại đúng lúc thiết bị đã tắt, trạng thái cũ được giữ tới khi thiết bị gửi lại.
+- Tin retained bị bỏ qua. Không publish `OFF` dạng retained, vì thiết bị sẽ tự tắt còi mỗi lần nối lại.
 
-```powershell
-cd backend; npm run mqtt:sub
-```
+Mã thiết bị của người thân trong app phải trùng `device_id` (ví dụ `SOS_BOX_01`).
 
-### Còn thiếu: cầu nối MQTT trong backend
+> **Lưu ý bảo mật:** HiveMQ là broker công cộng, người khác có thể đọc tọa độ hoặc gửi SOS giả. Chỉ dùng để demo. Dùng thật thì chuyển sang Mosquitto có mật khẩu.
 
-Thư viện `mqtt` đã khai báo trong `backend/package.json` nhưng chưa có file nào dùng. Việc cần làm:
+### Broker Mosquitto trong Docker (phương án thay thế)
 
-1. Tạo `backend/src/modules/device/mqttBridge.js`: nối `MQTT_URL`, subscribe `esp32/sos/canhbao`.
-2. Đổi payload (`device_id`, `lat`, `lng`) về cùng dạng với `POST /api/sos` và kiểm tra bằng Joi.
-3. Dùng lại các hàm trong `deviceDataService.js` để lưu cảnh báo, rồi `emitToUser(..., 'sos:alert', ...)`.
-4. Khi cảnh báo được xác nhận, publish `OFF` vào `esp32/sos/lenh`.
-5. Gọi bridge trong `server.js`, thêm test và thêm file test vào script `test:unit`.
-
-App Flutter không cần sửa.
-
-Trong app, mã thiết bị của người thân phải trùng `device_id` mà ESP32 gửi (ví dụ `SOS_BOX_01`).
+- Cổng `1883` (TCP) và `9001` (WebSocket), không cho đăng nhập ẩn danh. Tài khoản tạo bằng `npm run mqtt:setup`.
+- Phân quyền topic ở `backend/mosquitto/config/acl`. Muốn dùng phải thêm quyền ghi `esp32/sos/vitri` cho thiết bị, và cho cầu nối đăng nhập bằng tài khoản `backend` (hiện cầu nối chỉ nhận địa chỉ trong `DEVICE_MQTT_URL`, ví dụ `mqtt://backend:<mật khẩu>@mosquitto:1883`).
+- Trang giả lập hộp SOS dùng broker này: `http://localhost:8081/simulator/`.

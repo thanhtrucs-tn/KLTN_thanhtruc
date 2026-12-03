@@ -1,4 +1,4 @@
-// Tạo (lại) file mosquitto/config/passwd từ các biến trong .env.dev.
+// Tạo (lại) file mosquitto/config/passwd từ các biến trong .env.production.
 //   npm run mqtt:setup
 //
 // Chạy sau khi clone repo, hoặc sau khi đổi MQTT_PASSWORD / MQTT_DEVICE_PASSWORD.
@@ -9,7 +9,7 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
-require('dotenv').config({ path: path.join(__dirname, '..', '.env.dev'), quiet: true });
+require('dotenv').config({ path: path.join(__dirname, '..', '.env.production'), quiet: true });
 
 const IMAGE = 'eclipse-mosquitto:2';
 const configDir = path.join(__dirname, '..', 'mosquitto', 'config');
@@ -22,7 +22,7 @@ const users = [
 
 const missing = users.filter(([, password]) => !password).map(([user]) => user);
 if (missing.length > 0) {
-  console.error(`Thiếu mật khẩu cho user: ${missing.join(', ')}. Khai báo MQTT_PASSWORD / MQTT_DEVICE_PASSWORD trong .env.dev`);
+  console.error(`Thiếu mật khẩu cho user: ${missing.join(', ')}. Khai báo MQTT_PASSWORD / MQTT_DEVICE_PASSWORD trong .env.production`);
   process.exit(1);
 }
 
@@ -44,4 +44,4 @@ docker(['run', '--rm', '--mount', mount, 'alpine', 'chmod', '644', '/mosquitto/c
 
 console.log('\nĐã tạo mosquitto/config/passwd với các user:');
 users.forEach(([user]) => console.log(`  - ${user}`));
-console.log('Khởi động lại broker để nạp mật khẩu mới: docker compose --env-file .env.dev restart mosquitto');
+console.log('Khởi động lại broker để nạp mật khẩu mới: docker compose --env-file .env.production restart mosquitto');

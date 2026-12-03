@@ -41,15 +41,6 @@ class HomeHeader extends StatelessWidget {
                     height: 1.1,
                   ),
                 ),
-                Text(
-                  Localization.translate('brandSlogan'),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 0.3,
-                    color: muted,
-                  ),
-                ),
               ],
             ),
           ),

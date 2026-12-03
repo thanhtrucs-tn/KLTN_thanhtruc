@@ -13,6 +13,6 @@ const dbOptions = {
 };
 
 module.exports = {
-  development: dbOptions, // npm run db:migrate          → đọc .env.dev
-  production: dbOptions,  // NODE_ENV=production ...      → đọc .env.production
+  development: dbOptions, // cả hai đều đọc .env.production
+  production: dbOptions,
 };

@@ -5,6 +5,7 @@ const app = require('./app');
 const { sequelize, testConnection } = require('./config/database');
 const { initSocket } = require('./sockets/socketHandler');
 const { purgeExpired } = require('./modules/auth/refreshTokenService');
+const { startMqttBridge } = require('./modules/device/mqttBridge');
 
 async function startServer() {
   // Kết nối được PostgreSQL rồi mới mở server.
@@ -24,6 +25,9 @@ async function startServer() {
   server.listen(config.port, () => {
     console.log(`Server đang chạy tại http://localhost:${config.port}`);
   });
+
+  // Nghe tin từ thiết bị qua MQTT (modules/device/mqttBridge.js)
+  startMqttBridge();
 
   // Docker gửi SIGTERM khi `docker compose down/stop`: đóng gọn gàng thay vì bị kill sau 10 giây
   let shuttingDown = false;

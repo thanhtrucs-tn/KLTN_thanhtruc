@@ -1,6 +1,7 @@
 const { Alert, Relative } = require('../../models');
 const AppError = require('../../utils/AppError');
 const { success } = require('../../utils/response');
+const { stopSiren } = require('../device/mqttBridge');
 
 // Mọi API ở đây chạy sau authMiddleware: req.user.id là tài khoản đang đăng nhập.
 // JSON mỗi cảnh báo app đọc: id, relativeId, type, urgency, message, locationName,
@@ -69,6 +70,8 @@ async function acknowledge(req, res, next) {
     // Xác nhận xử lý cũng là đã đọc: app tự đánh dấu read khi xác nhận,
     // server phải làm giống để mở lại app số cảnh báo chưa đọc không bị lệch.
     await alert.update({ acknowledged: true, read: true });
+    // SOS từ thiết bị đã được xử lý thì tắt còi trên hộp
+    if (alert.type === 'sos' && alert.deviceId) stopSiren();
     return success(res, alert, 'Đã xác nhận cảnh báo');
   } catch (err) {
     next(err);

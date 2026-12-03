@@ -1,9 +1,7 @@
-// Chọn file môi trường:
-//   NODE_ENV=production → .env.production
-//   còn lại (npm run dev) → .env.dev
+// Giá trị thật nằm trong .env.production (không đưa lên Git); .env.dev chỉ là file mẫu.
 // File này phải được require đầu tiên (server.js làm việc đó)
 // để các file khác dùng được biến môi trường.
-const envFile = process.env.NODE_ENV === 'production' ? '.env.production' : '.env.dev';
+const envFile = '.env.production';
 require('dotenv').config({ path: envFile, quiet: true });
 
 // Biến bắt buộc phải có trong file môi trường. Thiếu biến nào thì dừng server và báo tên biến đó.
@@ -43,6 +41,14 @@ const config = {
 
   // Token thiết bị gửi qua header X-Device-Token. Để trống = không kiểm tra.
   deviceToken: process.env.DEVICE_TOKEN || '',
+
+  // Cầu nối MQTT với thiết bị. Để trống DEVICE_MQTT_URL thì tắt cầu nối.
+  deviceMqtt: {
+    url: process.env.DEVICE_MQTT_URL || '',
+    alertTopic: process.env.MQTT_TOPIC_ALERT || 'esp32/sos/canhbao',
+    locationTopic: process.env.MQTT_TOPIC_LOC || 'esp32/sos/vitri',
+    commandTopic: process.env.MQTT_TOPIC_CMD || 'esp32/sos/lenh',
+  },
 
   // Web Client ID của Google (đăng nhập bằng Google). Để trống thì tính năng này báo chưa cấu hình.
   // Đây không phải bí mật; KHÔNG cần client secret.

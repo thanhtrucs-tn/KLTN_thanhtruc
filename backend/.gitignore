@@ -1,10 +1,10 @@
 node_modules/
 .env*
-!.env.example
+!.env.dev
 public/uploads/
 npm-debug.log*
 docs
 
-# MQTT broker: d? li?u persistence v� file m?t kh?u (t?o l?i b?ng npm run mqtt:setup)
+# MQTT broker: dữ liệu persistence và file mật khẩu (tạo lại bằng npm run mqtt:setup)
 mosquitto/data/
 mosquitto/config/passwd

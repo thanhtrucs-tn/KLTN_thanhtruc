@@ -54,10 +54,10 @@ Cần có: [Docker Desktop](https://www.docker.com/products/docker-desktop/), [N
 
 Mở PowerShell tại thư mục dự án rồi làm lần lượt.
 
-**1. Tạo file cấu hình backend** từ file mẫu, sau đó mở `backend\.env.dev` và điền `DB_PASSWORD`, `JWT_SECRET`, `MQTT_PASSWORD`, `MQTT_DEVICE_PASSWORD`:
+**1. Tạo file cấu hình backend** từ file mẫu, sau đó mở `backend\.env.production` và điền `DB_PASSWORD`, `JWT_SECRET`, `MQTT_PASSWORD`, `MQTT_DEVICE_PASSWORD`:
 
 ```powershell
-Copy-Item backend\.env.example backend\.env.dev
+Copy-Item backend\.env.dev backend\.env.production
 ```
 
 **2. Cài thư viện backend:**
@@ -146,4 +146,4 @@ powershell -ExecutionPolicy Bypass -File scripts\dong_goi.ps1
 2. Viết firmware ESP32 (repo chưa có mã Arduino).
 3. Thay số bước chân mô phỏng bằng dữ liệu từ cảm biến.
 4. Làm thật các lệnh đổ chuông, nghe xung quanh và cập nhật firmware.
-5. Đổi `applicationId` (đang là `com.example.kltn_thanhtruc`) và dùng HTTPS trước khi phát hành.
+5. Đổi `applicationId` (đang là `com.dev.kltn_thanhtruc`) và dùng HTTPS trước khi phát hành.
