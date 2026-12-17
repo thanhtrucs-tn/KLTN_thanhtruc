@@ -122,8 +122,14 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
     super.dispose();
   }
 
-  /// Xử lý thoát màn hình: xác nhận alert + pop về home.
-  /// Dùng cho cả nút X, nút "Đã xử lý" và phím Back hệ thống.
+  /// Nút X và phím Back: chỉ đóng màn hình, cảnh báo vẫn chưa xác nhận xử lý.
+  void _dismissAndClose() {
+    AppState().dismissAlert(widget.alert.id);
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+  }
+
+  /// Nút "Xác nhận đã nhận cảnh báo": xác nhận xử lý alert + pop về home.
   Future<void> _confirmAndClose() async {
     final nav = Navigator.of(context);
     try {
@@ -163,8 +169,8 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
       canPop: true,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) {
-          // Đảm bảo acknowledge để không bị re-push ngay sau khi back
-          state.acknowledgeAlert(widget.alert.id);
+          // Back chỉ tính là đã đọc (và gỡ khỏi màn hình đang bật để không bị bật lại).
+          state.dismissAlert(widget.alert.id);
         }
       },
       child: Scaffold(
@@ -189,7 +195,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
                   soundMuted: _soundMuted,
                   onToggleSound: () =>
                       setState(() => _soundMuted = !_soundMuted),
-                  onClose: _confirmAndClose,
+                  onClose: _dismissAndClose,
                 ),
 
                 Expanded(

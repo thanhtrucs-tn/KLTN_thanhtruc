@@ -8,3 +8,10 @@ docs
 # MQTT broker: dữ liệu persistence và file mật khẩu (tạo lại bằng npm run mqtt:setup)
 mosquitto/data/
 mosquitto/config/passwd
+
+# Bản web Flutter đã build (đặt trên server trong ./web) và gói nén khi chép lên server
+web/
+*.tgz
+
+mosquitto/prod/passwd
+mosquitto/prod/certs/

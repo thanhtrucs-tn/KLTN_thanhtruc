@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Backend SOS Care: sơ đồ</title>
+<style>
+  :root {
+    --ink: #1d2a2e;
+    --muted: #5d6c70;
+    --line: #d9e1e2;
+    --bg: #fbfcfc;
+    --accent: #2a8aa8;
+    --warn-bg: #fdf3d6;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.6 "Segoe UI", system-ui, sans-serif;
+  }
+  nav {
+    position: sticky; top: 0; z-index: 5; background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    padding: 10px 24px; display: flex; gap: 6px 18px; flex-wrap: wrap; font-size: 14px;
+  }
+  nav a { color: var(--muted); text-decoration: none; }
+  nav a:hover { color: var(--accent); }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 24px 80px; }
+  h1 { font-size: 28px; margin: 36px 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 8px; }
+  section { padding-top: 40px; }
+  h2 { font-size: 21px; margin: 0 0 4px; }
+  .why { color: var(--muted); margin: 0 0 16px; }
+  .diagram { border: 1px solid var(--line); border-radius: 4px; padding: 16px; overflow-x: auto; background: #fff; }
+  .note { margin-top: 12px; padding: 10px 14px; background: var(--warn-bg); font-size: 14.5px; }
+  .note b { font-weight: 600; }
+  ul.key { margin: 12px 0 0; padding-left: 20px; font-size: 15px; }
+  ul.key li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="#tong-quan">1. Toàn cảnh</a>
+  <a href="#request">2. Một request đi qua đâu</a>
+  <a href="#sos">3. Luồng SOS</a>
+  <a href="#online">4. Online / offline</a>
+  <a href="#coi">5. Còi từ xa</a>
+  <a href="#login">6. Đăng nhập và làm mới phiên</a>
+  <a href="#chat">7. Chatbot AI</a>
+  <a href="#db">8. Cơ sở dữ liệu</a>
+  <a href="#docker">9. Docker</a>
+</nav>
+
+<main>
+<h1>Backend SOS Care</h1>
+<p class="sub">Sơ đồ tóm tắt. Chi tiết từng chỗ xem <code>BE.md</code>, danh sách endpoint xem <code>API.md</code>.</p>
+
+<section id="tong-quan">
+  <h2>1. Toàn cảnh: ai nói chuyện với ai</h2>
+  <p class="why">Backend là trung tâm. Hộp SOS gửi tin vào, app đọc ra, dữ liệu nằm ở PostgreSQL.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  box["Hộp SOS ESP32"] -- "MQTT" --> be
+  sim["Thiết bị giả lập"] -- "REST + X-Device-Token" --> be
+  app["App Flutter"] -- "REST + JWT" --> be
+  be["Backend<br/>Express + Socket.IO"] -- "Socket.IO<br/>phòng user:id" --> app
+  be -- "lệnh ON / OFF" --> box
+  be --> db[("PostgreSQL")]
+  be -.-> ai["Groq: chatbot"]
+  be -.-> gg["Google: kiểm tra token"]
+  be -.-> op["Overpass: bệnh viện"]
+</pre>
+  </div>
+  <ul class="key">
+    <li>Nét liền: luôn dùng. Nét đứt: gọi dịch vụ bên ngoài, lỗi cái nào thì chỉ tính năng đó hỏng.</li>
+    <li>Hộp SOS chỉ nói chuyện qua MQTT. App thì dùng REST để hỏi và Socket.IO để được báo ngay.</li>
+  </ul>
+</section>
+
+<section id="request">
+  <h2>2. Một request REST đi qua những lớp nào</h2>
+  <p class="why">Mỗi lớp chặn một loại sai. Qua hết các lớp mới tới controller.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+  r["Request từ app"] --> h["helmet + cors + đọc JSON"]
+  h --> a{"authMiddleware<br/>có JWT đúng không?"}
+  a -- "sai" --> e401["401 chưa đăng nhập"]
+  a -- "đúng" --> i{"idParam<br/>id là số dương?"}
+  i -- "sai" --> e400a["400 ID không hợp lệ"]
+  i -- "đúng" --> v{"validate Joi<br/>dữ liệu đúng không?"}
+  v -- "sai" --> e400b["400 kèm danh sách field lỗi"]
+  v -- "đúng" --> c["Controller<br/>chỉ đọc dữ liệu của chính userId"]
+  c --> ok["Trả success, data, message"]
+  c -- "ném lỗi" --> em["errorMiddleware<br/>đổi về một dạng lỗi duy nhất"]
+</pre>
+  </div>
+  <div class="note"><b>Lưu ý:</b> truy cập dữ liệu của tài khoản khác sẽ nhận 404 chứ không phải 403, để người ngoài không biết bản ghi đó có tồn tại.</div>
+</section>
+
+<section id="sos">
+  <h2>3. Luồng SOS: từ nút bấm đến điện thoại</h2>
+  <p class="why">Đây là luồng quan trọng nhất của đề tài.</p>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant H as Hộp ESP32
+  participant B as Backend
+  participant D as PostgreSQL
+  participant A as App Flutter
+  H->>B: MQTT esp32/sos/canhbao (device_id, lat, lng, gps_fix)
+  B->>B: Bỏ tin retained, kiểm tra JSON bằng Joi
+  B->>D: Tìm thiết bị và người thân đang ghép
+  alt Thiết bị chưa ghép với ai
+    B-->>B: Chỉ ghi log, dừng
+  else Đã ghép
+    B->>D: Có SOS chưa xác nhận trong 30 giây qua?
+    alt Có (nhấn lặp)
+      B-->>B: Bỏ qua, chỉ tính một lần
+    else Chưa có
+      B->>D: Tạo alert: sos, critical
+      B->>A: Socket.IO sos:alert vào phòng user:id
+      A->>A: Hiện thông báo
+    end
+  end
+  A->>B: PATCH /api/alerts/:id/acknowledge
+  B->>D: acknowledged = true, read = true
+  B->>H: MQTT esp32/sos/lenh = OFF (tắt còi)
+</pre>
+  </div>
+  <div class="note"><b>Lưu ý:</b> nếu <code>gps_fix</code> là false thì backend không dùng toạ độ, vì đó chỉ là toạ độ mặc định của hộp.</div>
+</section>
+
+<section id="online">
+  <h2>4. Hộp còn sống hay đã mất kết nối</h2>
+  <p class="why">Hộp gửi vị trí mỗi 5 giây. Backend dùng nhịp đó như một "tín hiệu còn sống".</p>
+  <div class="diagram">
+<pre class="mermaid">
+stateDiagram-v2
+  [*] --> Offline
+  Offline --> Online: nhận tin vitri
+  Online --> Online: nhận tin vitri mỗi 5 giây<br/>đặt lại hẹn giờ 30 giây
+  Online --> Offline: im lặng quá 30 giây
+  note right of Online
+    Chỉ ghi DB khi trạng thái hoặc pin đổi,
+    không ghi mỗi 5 giây.
+    Mỗi lần đổi đều đẩy device:status cho app.
+  end note
+</pre>
+  </div>
+</section>
+
+<section id="coi">
+  <h2>5. Bật còi từ xa</h2>
+  <p class="why">Người nhà bấm trên app, còi kêu ở hộp của người thân.</p>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant A as App Flutter
+  participant B as Backend
+  participant H as Hộp ESP32
+  A->>B: POST /api/relatives/:id/siren { on: true }
+  B->>B: Người thân thuộc tài khoản này? Đã ghép thiết bị?
+  B->>B: Muốn bật thì thiết bị phải đang online
+  B->>H: MQTT esp32/sos/lenh = ON (QoS 1, không retain)
+  B-->>A: Đã gửi lệnh bật còi
+  Note over B,H: Lệnh tắt thì luôn được gửi.<br/>Không retain để hộp không nhận lại lệnh cũ khi nối lại.
+</pre>
+  </div>
+  <ul class="key">
+    <li>409: chưa ghép thiết bị, hoặc muốn bật còi mà thiết bị đang mất kết nối.</li>
+    <li>503: backend chưa nối được broker MQTT.</li>
+  </ul>
+</section>
+
+<section id="login">
+  <h2>6. Đăng nhập và giữ phiên</h2>
+  <p class="why">Access token ngắn (30 phút). Hết hạn thì app lặng lẽ đổi refresh token lấy cặp mới, người dùng không thấy gì.</p>
+  <div class="diagram">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant A as App Flutter
+  participant B as Backend
+  participant D as PostgreSQL
+  A->>B: POST /api/auth/login (email, mật khẩu, remember)
+  B->>D: So mật khẩu bằng bcrypt
+  B->>D: Lưu bản băm của refresh token
+  B-->>A: token (30 phút) + refreshToken (1 hoặc 30 ngày)
+  Note over A: ...30 phút sau, một API trả 401...
+  A->>B: POST /api/auth/refresh (refreshToken)
+  B->>D: Thu hồi token cũ, cấp token mới cùng family
+  B-->>A: token mới + refreshToken mới
+</pre>
+  </div>
+  <div class="diagram" style="margin-top:16px">
+<pre class="mermaid">
+flowchart TD
+  s["Nhận refreshToken"] --> f{"Tìm thấy<br/>trong DB?"}
+  f -- "không" --> x["401"]
+  f -- "có" --> rv{"Đã bị thu hồi<br/>mà vẫn đem ra dùng?"}
+  rv -- "có: nghi bị đánh cắp" --> kill["Thu hồi cả chuỗi phiên<br/>rồi trả 401"]
+  rv -- "không" --> ex{"Còn hạn?"}
+  ex -- "hết hạn" --> x
+  ex -- "còn" --> ok["Cấp cặp token mới<br/>tính lại hạn"]
+</pre>
+  </div>
+  <div class="note"><b>Vì sao làm vậy:</b> refresh token chỉ dùng được một lần. Nếu kẻ trộm và người thật cùng dùng bản sao, một bên sẽ dùng token đã bị thu hồi, lúc đó cả chuỗi phiên bị huỷ và cả hai phải đăng nhập lại.</div>
+</section>
+
+<section id="chat">
+  <h2>7. Chatbot AI trả lời thế nào</h2>
+  <p class="why">Điểm riêng: tự phát hiện câu trả lời bị cắt ngang và hỏi lại một lần.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+  q["Người dùng hỏi"] --> ctx["Ghép: system prompt + 10 tin gần nhất + câu hỏi"]
+  ctx --> ai1["Gọi AI lần 1, tối đa 900 token"]
+  ai1 --> t1{"Bị cắt ngang?"}
+  t1 -- "không" --> save["Lưu cặp câu hỏi và trả lời vào DB"]
+  t1 -- "có" --> ai2["Gọi AI lần 2, tối đa 1500 token"]
+  ai2 --> t2{"Còn bị cắt?"}
+  t2 -- "không" --> save
+  t2 -- "vẫn cắt" --> show["Vẫn cho xem, nhưng KHÔNG lưu<br/>truncated = true"]
+  save --> done["Trả reply + conversationId"]
+</pre>
+  </div>
+  <ul class="key">
+    <li>"Bị cắt" nghĩa là: hết token, còn dấu <code>**</code> hoặc <code>==</code> chưa đóng, hoặc dừng lưng chừng một câu dài.</li>
+    <li>Không lưu câu trả lời thiếu để lịch sử không có câu hỏi mồ côi.</li>
+    <li>Chatbot chỉ trả lời kiến thức chung, chưa đọc dữ liệu người thân của người dùng.</li>
+  </ul>
+</section>
+
+<section id="db">
+  <h2>8. Cơ sở dữ liệu: 10 bảng</h2>
+  <p class="why">Đọc theo mũi tên: một tài khoản có nhiều người thân, mỗi người thân có tối đa một thiết bị.</p>
+  <div class="diagram">
+<pre class="mermaid">
+erDiagram
+  users ||--o{ refresh_tokens : "phiên đăng nhập"
+  users ||--o{ relatives : "theo dõi"
+  users ||--o{ alerts : "nhận"
+  users ||--o{ chat_conversations : "trò chuyện"
+  relatives ||--o{ emergency_contacts : "danh bạ khẩn cấp"
+  relatives ||--o| devices : "đeo tối đa 1"
+  relatives ||--o{ alerts : "liên quan"
+  devices ||--o{ locations : "gửi vị trí"
+  devices ||--o{ device_statuses : "gửi trạng thái"
+  devices ||--o{ alerts : "phát ra"
+  chat_conversations ||--o{ chat_messages : "gồm"
+  users {
+    int id PK
+    string email UK
+    string role
+  }
+  relatives {
+    int id PK
+    int user_id FK
+    string name
+    float safe_zone_radius
+  }
+  devices {
+    int id PK
+    string device_code UK
+    int relative_id FK
+    datetime last_seen_at
+  }
+  device_statuses {
+    int device_id FK
+    int battery_percent
+    int heart_rate_bpm
+    int spo2_percent
+    float temperature_c
+    bool is_online
+  }
+  alerts {
+    int id PK
+    string type
+    string urgency
+    bool acknowledged
+    bool is_read
+  }
+</pre>
+  </div>
+  <div class="note"><b>Khi xoá:</b> xoá tài khoản thì xoá hết dữ liệu của tài khoản đó. Xoá người thân thì xoá danh bạ và cảnh báo của họ, còn thiết bị quay về "chưa ghép". Xoá thiết bị thì cảnh báo cũ vẫn được giữ.</div>
+</section>
+
+<section id="docker">
+  <h2>9. Docker: ba container chạy cùng nhau</h2>
+  <p class="why">Lệnh <code>npm run docker:up</code> bật cả ba. Backend chờ hai bên kia khoẻ rồi mới chạy.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  subgraph docker["Docker Compose: sos-care"]
+    pg[("postgres<br/>sos-care-db<br/>cổng 5433 ra máy thật")]
+    mq["mosquitto<br/>sos-care-mqtt<br/>cổng 1883 và 9001"]
+    be["backend<br/>sos-care-api<br/>cổng 8081"]
+  end
+  pg -- "healthy" --> be
+  mq -- "healthy" --> be
+  be --> start["Chạy migration, rồi mới mở server<br/>nodemon tự chạy lại khi sửa src/"]
+</pre>
+  </div>
+  <div class="note"><b>Chú ý:</b> backend nối MQTT bằng biến <code>DEVICE_MQTT_URL</code>, không phải <code>MQTT_URL</code>. Mosquitto trong Docker bắt buộc đăng nhập, còn code hiện chưa truyền user và mật khẩu khi nối.</div>
+</section>
+</main>
+
+<script type="module">
+  import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: "base",
+    themeVariables: {
+      fontFamily: "Segoe UI, system-ui, sans-serif",
+      fontSize: "15px",
+      primaryColor: "#e3f1f5",
+      primaryBorderColor: "#2a8aa8",
+      primaryTextColor: "#1d2a2e",
+      lineColor: "#5d6c70",
+      secondaryColor: "#f1f4f4",
+      tertiaryColor: "#ffffff"
+    }
+  });
+</script>
+</body>
+</html>

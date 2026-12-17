@@ -1,0 +1,24 @@
+# Caddy: phục vụ bản web Flutter và chuyển tiếp API vào backend, tự cấp HTTPS (Let's Encrypt).
+# SITE_DOMAIN và BACKEND_PORT được truyền từ docker-compose.prod.yml.
+#
+# Trước khi chạy: DNS của {$SITE_DOMAIN}, www.{$SITE_DOMAIN} và api.{$SITE_DOMAIN}
+# phải cùng trỏ về IP của server, và cổng 80, 443 phải mở. Không thì Caddy không lấy được chứng chỉ.
+
+# Bản web (link đưa cho người khác): file nằm trong thư mục ./web trên server
+{$SITE_DOMAIN}, www.{$SITE_DOMAIN} {
+	root * /srv/web
+	encode gzip
+
+	# index.html và service worker không được cache, để bản web mới ra là người dùng thấy ngay
+	@nocache path /index.html /flutter_service_worker.js /version.json /manifest.json
+	header @nocache Cache-Control "no-cache"
+
+	# Mở đường dẫn bất kỳ cũng trả về index.html (ứng dụng 1 trang)
+	try_files {path} /index.html
+	file_server
+}
+
+# API và Socket.IO (WebSocket được Caddy chuyển tiếp tự động)
+api.{$SITE_DOMAIN} {
+	reverse_proxy backend:{$BACKEND_PORT}
+}

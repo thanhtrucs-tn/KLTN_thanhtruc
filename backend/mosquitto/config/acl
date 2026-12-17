@@ -8,8 +8,9 @@ topic read esp32/#
 topic read $SYS/#
 topic write esp32/sos/lenh
 
-# Thiết bị SOS_BOX_01: chỉ ghi được topic cảnh báo, chỉ đọc được topic lệnh.
+# Thiết bị SOS_BOX_01: chỉ ghi được topic cảnh báo và vị trí, chỉ đọc được topic lệnh.
 # Muốn thêm hộp SOS thứ hai thì tạo user mới trong passwd và thêm một mục như dưới.
 user SOS_BOX_01
 topic write esp32/sos/canhbao
+topic write esp32/sos/vitri
 topic read esp32/sos/lenh

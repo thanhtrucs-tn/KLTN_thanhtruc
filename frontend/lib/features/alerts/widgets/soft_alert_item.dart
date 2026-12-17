@@ -10,7 +10,7 @@ import '../../../ui/cards/soft_card.dart';
 /// Một dòng cảnh báo trong tab Lịch sử, kiểu thẻ mềm: vòng tròn icon theo loại sự cố,
 /// tiêu đề + "người thân • nơi xảy ra", giờ ở bên phải kèm chấm đỏ nếu chưa xử lý.
 /// [isLatest]: cảnh báo mới nhất còn chưa xử lý, chấm đỏ nhấp nháy.
-/// [unread]: chưa đọc thì thẻ nổi bật (nền xanh nhạt, viền xanh, chữ đậm); đã đọc thì mờ đi.
+/// [unread]: chưa đọc thì thẻ nổi bật (vạch xanh, chữ đậm); đã đọc và đã xác nhận xử lý thì mờ đi.
 class SoftAlertItem extends StatelessWidget {
   final AlertModel alert;
   final VoidCallback onTap;
@@ -131,9 +131,11 @@ class SoftAlertItem extends StatelessWidget {
       ),
     );
 
-    // Đã đọc thì làm mờ một chút để cảnh báo chưa đọc nổi lên.
+    // Chỉ làm mờ cảnh báo đã đọc VÀ đã xác nhận xử lý. Đã đọc mà chưa xác nhận thì vẫn rõ nét
+    // (kèm chấm đỏ), kẻo trông như đã xử lý xong.
+    final handled = alert.acknowledged && !unread;
     return AnimatedOpacity(
-      opacity: unread ? 1 : 0.72,
+      opacity: handled ? 0.72 : 1,
       duration: const Duration(milliseconds: 250),
       child: card,
     );

@@ -158,7 +158,9 @@ function startMqttBridge() {
   if (!url) return;
   client = mqtt.connect(url);
   client.on('connect', () => {
-    console.log(`MQTT: đã nối ${url}, đang nghe ${alertTopic} và ${locationTopic}`);
+    // Không in tên đăng nhập/mật khẩu nằm trong URL ra log
+    const safeUrl = url.replace(/\/\/[^@/]*@/, '//***@');
+    console.log(`MQTT: đã nối ${safeUrl}, đang nghe ${alertTopic} và ${locationTopic}`);
     client.subscribe([alertTopic, locationTopic]);
   });
   client.on('error', (err) => console.error('MQTT lỗi:', err.message));

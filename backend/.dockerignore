@@ -5,3 +5,7 @@ public/uploads
 .git
 README.md
 docs
+web
+deploy
+*.tgz
+mosquitto

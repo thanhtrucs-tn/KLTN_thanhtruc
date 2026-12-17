@@ -10,10 +10,12 @@ ENV NODE_ENV=$NODE_ENV
 WORKDIR /app
 
 # Copy package.json trước rồi cài thư viện.
+# --include=dev: bản production cũng cần sequelize-cli (devDependency) để chạy migration lúc khởi động.
+# Chạy thật vẫn dùng NODE_ENV=production, nodemon chỉ nằm trong image mà không được chạy.
 # Docker lưu cache từng bước: chỉ khi package.json đổi thì mới cài lại,
 # sửa code trong src/ thì build lại rất nhanh.
 COPY package.json package-lock.json ./
-RUN if [ "$NODE_ENV" = "production" ]; then npm ci --omit=dev; else npm ci; fi
+RUN npm ci --include=dev
 
 # Copy phần code còn lại (trừ những gì có trong .dockerignore)
 COPY . .

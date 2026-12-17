@@ -1,0 +1,72 @@
+# Chạy thật trên server. Dùng chồng lên docker-compose.yml:
+#   npm run docker:prod:up       (hoặc lệnh đầy đủ bên dưới)
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --env-file .env.production up -d --build --wait
+#
+# Khác với bản dev:
+# - Không gắn ./src vào container, không dùng nodemon: chạy node trực tiếp từ code đã đóng vào image.
+# - Không mở cổng Postgres, backend ra ngoài. Chỉ Caddy mở 80 và 443, và Mosquitto mở 8883 (TLS) cho ESP32.
+# - Ảnh upload lưu trong volume riêng (sos-care-uploads).
+# - Mosquitto dùng cấu hình riêng ở mosquitto/prod (conf, acl, passwd, certs). File passwd và certs
+#   tạo trên server, xem docs "d2-mqtt-thiet-bi-that.md". Cổng 1883 không mã hoá chỉ dùng trong mạng Docker.
+# Cần Docker Compose v2.24 trở lên (các thẻ !reset và !override).
+
+services:
+  postgres:
+    ports: !reset []
+
+  mosquitto:
+    # Chỉ cổng 8883 (TLS) ra Internet; cổng 1883 và 9001 của bản dev không được publish
+    ports: !override
+      - "8883:8883"
+    volumes: !override
+      - ./mosquitto/prod:/mosquitto/config
+      - mosquitto_data:/mosquitto/data
+
+  backend:
+    build:
+      context: .
+      args:
+        NODE_ENV: production
+    ports: !reset []
+    environment:
+      NODE_ENV: production
+      # Mạng Docker trên server không có IPv6: nếu để Node thử IPv6 trước thì mọi lệnh gọi ra ngoài
+      # (Overpass, Google, Groq...) có thể bị ETIMEDOUT. Ép dùng IPv4.
+      NODE_OPTIONS: "--dns-result-order=ipv4first --no-network-family-autoselection"
+    depends_on: !override
+      postgres:
+        condition: service_healthy
+    volumes: !override
+      - uploads:/app/public/uploads
+    # Chạy migration (tạo/cập nhật bảng) rồi mới mở server, không dùng nodemon
+    command: !override ["sh", "-c", "npx sequelize-cli db:migrate && exec node src/server.js"]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: sos-care-web
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-thanhtruc10.id.vn}
+      BACKEND_PORT: ${PORT:?Thiếu PORT trong .env.production}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv/web:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  uploads:
+    name: sos-care-uploads
+  caddy_data:
+    name: sos-care-caddy-data
+  caddy_config:
+    name: sos-care-caddy-config
+  mosquitto_data:
+    name: sos-care-mosquitto-data

@@ -450,6 +450,21 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Đóng màn cảnh báo khẩn cấp mà CHƯA xác nhận xử lý: chỉ gỡ cảnh báo khỏi màn hình đang bật
+  /// (để không bị bật lại) và đánh dấu đã đọc. Cảnh báo vẫn "chưa xử lý": còn chấm đỏ trong Lịch sử,
+  /// còn tính vào số trên tab Lịch sử và vẫn làm người thân ở trạng thái khẩn cấp.
+  /// Muốn xử lý xong thì dùng [acknowledgeAlert].
+  void dismissAlert(String alertId) {
+    if (_activeAlert?.id == alertId) _activeAlert = null;
+    final idx = _alerts.indexWhere((a) => a.id == alertId);
+    if (idx >= 0 && !_alerts[idx].read) {
+      _alerts[idx] = _alerts[idx].copyWith(read: true);
+      // Báo server đã đọc; lỗi mạng thì bỏ qua (lần tải lại sẽ đồng bộ).
+      AlertsApiService.instance.markRead(alertId).catchError((_) {});
+    }
+    notifyListeners();
+  }
+
   /// Đánh dấu toàn bộ alert đã đọc (POST /api/alerts/mark-all-read).
   Future<void> markAllAlertsRead() async {
     await AlertsApiService.instance.markAllRead();

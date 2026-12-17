@@ -70,7 +70,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       if (!mounted) return;
       _pushedAlertId = null;
-      state.acknowledgeAlert(activeAlert.id);
+      // Đóng màn hình khẩn cấp chỉ tính là đã đọc, không tự xác nhận xử lý.
+      state.dismissAlert(activeAlert.id);
     });
   }
 
