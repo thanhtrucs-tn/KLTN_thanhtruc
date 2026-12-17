@@ -99,6 +99,42 @@ test('findNearby: Overpass trả 429 → AppError 503', async () => {
   await assert.rejects(facilityService.findNearby(ORIGIN), (err) => err.statusCode === 503);
 });
 
+test('findNearby: máy chủ đầu tiên trả 406 → thử máy chủ dự phòng', async () => {
+  let call = 0;
+  mockFetch(async (url, options) => {
+    call += 1;
+    // Yêu cầu phải tự giới thiệu (User-Agent), nếu không Overpass trả 406
+    assert.ok(options.headers['User-Agent']);
+    if (call === 1) return { ok: false, status: 406, json: async () => ({}) };
+    return { ok: true, json: async () => sample };
+  });
+  const items = await facilityService.findNearby(ORIGIN);
+  assert.ok(items.length > 0);
+  assert.strictEqual(fetchCalls, 2);
+});
+
+test('findNearby: Overpass hỏng hết → dùng Nominatim dự phòng', async () => {
+  mockFetch(async (url) => {
+    if (String(url).includes('nominatim')) {
+      // Mỗi từ khoá trả một kết quả, cách gốc khoảng 300 m
+      return {
+        ok: true,
+        json: async () => ([{
+          osm_type: 'node', osm_id: String(fetchCalls), lat: '10.8020', lon: '106.6745',
+          category: 'amenity', type: 'hospital', name: `Bệnh viện thử ${fetchCalls}`,
+          extratags: { phone: '0123' },
+        }]),
+      };
+    }
+    return { ok: false, status: 502, json: async () => ({}) };
+  });
+  const items = await facilityService.findNearby(ORIGIN);
+  assert.ok(items.length >= 1);
+  assert.strictEqual(items[0].type, 'hospital');
+  assert.strictEqual(items[0].hasEmergency, true);
+  assert.strictEqual(items[0].phone, '0123');
+});
+
 test('findNearby: không có cơ sở nào → mảng rỗng', async () => {
   mockFetch(async () => ({ ok: true, json: async () => ({ elements: [] }) }));
   assert.deepStrictEqual(await facilityService.findNearby(ORIGIN), []);

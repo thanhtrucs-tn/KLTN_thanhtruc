@@ -4,9 +4,21 @@ const AppError = require('../../utils/AppError');
 // Dữ liệu lấy từ OpenStreetMap qua Overpass API (miễn phí, không cần key).
 // Dùng chung cho: API /api/facilities/nearby, khối "Nơi cấp cứu gần nhất" và tool của chatbot.
 
-// Có thể đổi endpoint bằng biến môi trường OVERPASS_URL khi mạng chặn server mặc định.
-const OVERPASS_URL = process.env.OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
-const REQUEST_TIMEOUT_MS = 15000;
+// Có thể đổi endpoint bằng biến môi trường OVERPASS_URL (nhiều địa chỉ cách nhau bằng dấu phẩy).
+// Gọi lần lượt từng địa chỉ, cái nào lỗi thì thử cái kế tiếp: overpass-api.de hay trả 406/429/504
+// với server đặt trên đám mây, nên có thêm hai máy chủ dự phòng công cộng.
+const OVERPASS_URLS = (process.env.OVERPASS_URL
+  || 'https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter,https://overpass.private.coffee/api/interpreter')
+  .split(',')
+  .map((u) => u.trim())
+  .filter(Boolean);
+// Overpass từ chối (406) yêu cầu không tự giới thiệu, nên khai báo tên ứng dụng.
+const USER_AGENT = 'SOSCare/1.0 (nearby-facilities)';
+// App chờ tối đa 15 giây cho mỗi yêu cầu, nên phải trả lời sớm hơn: mỗi lần gọi chờ tối đa 4 giây,
+// toàn bộ giai đoạn Overpass tối đa 8 giây, phần còn lại dành cho nguồn dự phòng Nominatim.
+const REQUEST_TIMEOUT_MS = 4000;
+const OVERPASS_BUDGET_MS = 8000;
+const NOMINATIM_URL = process.env.NOMINATIM_URL || 'https://nominatim.openstreetmap.org/search';
 // Bệnh viện ít thay đổi nên giữ kết quả 1 ngày, đỡ gọi Overpass (bên đó giới hạn số request).
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_RESULTS = 20;
@@ -38,7 +50,7 @@ function etaMinutes(meters) {
 // - amenity=hospital|clinic: bệnh viện, phòng khám; healthcare=centre: trạm y tế phường.
 // - "out center tags": với vùng thì trả về điểm giữa, kèm toàn bộ tag (tên, số điện thoại...).
 function buildQuery(lat, lng, radius) {
-  return `[out:json][timeout:15];
+  return `[out:json][timeout:5];
 (
   nwr["amenity"~"^(hospital|clinic)$"](around:${radius},${lat},${lng});
   nwr["healthcare"~"^(hospital|centre|clinic)$"](around:${radius},${lat},${lng});
@@ -109,28 +121,99 @@ function cacheKey(lat, lng, radius) {
   return `${lat.toFixed(3)},${lng.toFixed(3)},${radius}`;
 }
 
-// Gọi Overpass, trả về mảng elements thô.
-async function fetchFromOverpass(lat, lng, radius) {
-  let response;
-  try {
-    response = await fetch(OVERPASS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ data: buildQuery(lat, lng, radius) }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch (err) {
-    // Mất mạng, DNS lỗi hoặc quá 15 giây
-    throw new AppError('Không lấy được danh sách cơ sở y tế, vui lòng thử lại', 503);
-  }
-
-  // 429: gọi quá nhiều; 504: Overpass quá tải
-  if (!response.ok) {
-    throw new AppError('Không lấy được danh sách cơ sở y tế, vui lòng thử lại', 503);
-  }
-
+// Gọi một máy chủ Overpass, trả về mảng elements thô. Lỗi thì ném Error có mô tả lý do.
+async function fetchOnce(url, lat, lng, radius) {
+  const response = await fetch(url, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      Accept: 'application/json',
+      'User-Agent': USER_AGENT,
+    },
+    body: new URLSearchParams({ data: buildQuery(lat, lng, radius) }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  // 406: bị từ chối; 429: gọi quá nhiều; 504: Overpass quá tải
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json();
   return Array.isArray(data.elements) ? data.elements : [];
+}
+
+// Thử lần lượt các máy chủ Overpass, dùng kết quả của máy chủ đầu tiên trả lời được.
+// Quá ngân sách thời gian thì bỏ cuộc để còn kịp chuyển sang nguồn dự phòng.
+async function fetchFromOverpass(lat, lng, radius) {
+  const startedAt = Date.now();
+  for (const url of OVERPASS_URLS) {
+    if (Date.now() - startedAt >= OVERPASS_BUDGET_MS) break;
+    try {
+      return await fetchOnce(url, lat, lng, radius);
+    } catch (err) {
+      // Ghi log để biết vì sao lỗi (app chỉ thấy một câu thông báo chung)
+      console.warn(`Overpass ${new URL(url).host} lỗi: ${err.message}`);
+    }
+  }
+  return null;
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Nguồn dự phòng: Nominatim (cùng dữ liệu OpenStreetMap, chạy hệ thống khác Overpass).
+// Quy định của họ: tối đa 1 yêu cầu mỗi giây, có User-Agent. Kết quả được cache 24 giờ nên ít khi gọi.
+// Trả về mảng cùng dạng với Overpass ({type, id, lat, lon, tags}) để dùng chung normalize().
+async function fetchFromNominatim(lat, lng, radius) {
+  const dLat = radius / 111320;
+  const dLng = radius / (111320 * Math.cos((lat * Math.PI) / 180));
+  // viewbox = trái, trên, phải, dưới
+  const viewbox = [lng - dLng, lat + dLat, lng + dLng, lat - dLat].join(',');
+  const elements = [];
+  let anySuccess = false;
+
+  for (const term of ['hospital', 'clinic']) {
+    if (anySuccess) await sleep(1100);
+    const params = new URLSearchParams({
+      q: term,
+      format: 'jsonv2',
+      limit: '40',
+      bounded: '1',
+      viewbox,
+      extratags: '1',
+      'accept-language': 'vi',
+    });
+    try {
+      const response = await fetch(`${NOMINATIM_URL}?${params}`, {
+        headers: { Accept: 'application/json', 'User-Agent': USER_AGENT },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const rows = await response.json();
+      anySuccess = true;
+      for (const row of Array.isArray(rows) ? rows : []) {
+        const latitude = Number(row.lat);
+        const longitude = Number(row.lon);
+        // viewbox là hình chữ nhật, giữ lại những nơi nằm trong bán kính thật
+        if (distanceMeters(lat, lng, latitude, longitude) > radius) continue;
+        elements.push({
+          type: row.osm_type,
+          id: row.osm_id,
+          lat: latitude,
+          lon: longitude,
+          tags: { ...(row.extratags || {}), name: row.name, [row.category]: row.type },
+        });
+      }
+    } catch (err) {
+      console.warn(`Nominatim (${term}) lỗi: ${err.message}`);
+    }
+  }
+  return anySuccess ? elements : null;
+}
+
+// Lấy dữ liệu thô: Overpass trước, hỏng hết thì dùng Nominatim, vẫn hỏng thì báo lỗi 503.
+async function fetchElements(lat, lng, radius) {
+  const fromOverpass = await fetchFromOverpass(lat, lng, radius);
+  if (fromOverpass) return fromOverpass;
+  const fromNominatim = await fetchFromNominatim(lat, lng, radius);
+  if (fromNominatim) return fromNominatim;
+  throw new AppError('Không lấy được danh sách cơ sở y tế, vui lòng thử lại', 503);
 }
 
 // Hàm chính.
@@ -144,7 +227,7 @@ async function findNearby({ lat, lng, radius = 3000, emergencyOnly = false }) {
   if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
     items = cached.items;
   } else {
-    const elements = await fetchFromOverpass(lat, lng, radius);
+    const elements = await fetchElements(lat, lng, radius);
     items = normalize(elements, lat, lng);
     cache.set(key, { at: Date.now(), items });
   }
