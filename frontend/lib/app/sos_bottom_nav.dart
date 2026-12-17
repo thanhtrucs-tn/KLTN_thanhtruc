@@ -3,6 +3,7 @@ import '../core/l10n/localization.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_colors.dart';
 import '../ui/common/app_icon.dart';
+import '../features/onboarding/tour_keys.dart';
 
 /// Thanh điều hướng dưới cho 5 tab chính của SOS Care:
 /// Trang chủ, Bản đồ, Sức khỏe, Lịch sử (cảnh báo), Cài đặt.
@@ -58,6 +59,8 @@ class SosBottomNav extends StatelessWidget {
               for (var i = 0; i < items.length; i++)
                 Expanded(
                   child: _NavButton(
+                    // Điểm chỉ của hướng dẫn người dùng mới (chỉ có ở các tab được hướng dẫn).
+                    key: TourKeys.tabs[i],
                     item: items[i],
                     selected: i == currentIndex,
                     isDark: isDark,
@@ -86,6 +89,7 @@ class _NavButton extends StatelessWidget {
   final VoidCallback onTap;
 
   const _NavButton({
+    super.key,
     required this.item,
     required this.selected,
     required this.isDark,

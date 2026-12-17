@@ -8,6 +8,7 @@ import '../../../ui/common/app_icon.dart';
 import '../../../ui/cards/soft_card.dart';
 import '../../device/device_management_screen.dart';
 import '../../alerts/remote_sos_screen.dart';
+import '../../onboarding/tour_keys.dart';
 import '../utils/home_format.dart';
 
 /// Bốn nút nhanh: theo dõi trên bản đồ, báo SOS từ xa, trợ lý AI, thiết bị.
@@ -53,6 +54,7 @@ class QuickActions extends StatelessWidget {
                 MaterialPageRoute(builder: (_) => RemoteSosScreen(elderly: e)),
               ),
               danger: true,
+              tourKey: TourKeys.sos,
             ),
             const SizedBox(width: 10),
             _button(
@@ -76,6 +78,7 @@ class QuickActions extends StatelessWidget {
                   builder: (_) => DeviceManagementScreen(elderlyId: e.id),
                 ),
               ),
+              tourKey: TourKeys.device,
             ),
           ],
         ),
@@ -91,9 +94,11 @@ class QuickActions extends StatelessWidget {
     bool isDark,
     VoidCallback onTap, {
     bool danger = false,
+    GlobalKey? tourKey,
   }) {
     return Expanded(
       child: SoftCard(
+        key: tourKey,
         onTap: onTap,
         radius: 16,
         color: danger

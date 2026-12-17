@@ -3,6 +3,7 @@ import '../../../theme/app_colors.dart';
 import '../../../core/l10n/localization.dart';
 import '../../relatives/widgets/add_relative_dialog.dart';
 import '../../../ui/cards/soft_card.dart';
+import '../../onboarding/tour_keys.dart';
 
 /// Hiện khi tài khoản chưa có người thân nào.
 class EmptyRelativesCard extends StatelessWidget {
@@ -34,6 +35,7 @@ class EmptyRelativesCard extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             FilledButton(
+              key: TourKeys.addRelative,
               onPressed: () => AddRelativeDialog.show(context),
               style: FilledButton.styleFrom(backgroundColor: AppColors.royal),
               child: Text(Localization.translate('addFirstRelative')),

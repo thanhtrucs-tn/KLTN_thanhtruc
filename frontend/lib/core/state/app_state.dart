@@ -32,6 +32,11 @@ class AppState extends ChangeNotifier {
   int _currentNavIndex = 0;
   String? _currentAccountId;
 
+  /// Đã tải được danh sách người thân từ server ít nhất một lần (trong phiên đăng nhập này).
+  /// Hướng dẫn người dùng mới cần biết điều này để phân biệt "tài khoản mới" với "tải lỗi".
+  bool _relativesLoaded = false;
+  bool get relativesLoaded => _relativesLoaded;
+
   /// Danh sách người thân đã tải từ server.
   List<ElderlyModel> get relatives => _relatives;
   List<AlertModel> get alerts => _alerts;
@@ -167,6 +172,7 @@ class AppState extends ChangeNotifier {
     _activeAlert = null;
     _userProfile = UserProfile.defaultProfile();
     _relatives = [];
+    _relativesLoaded = false;
     _alerts = [];
     notifyListeners();
   }
@@ -226,6 +232,7 @@ class AppState extends ChangeNotifier {
   Future<void> reloadRelatives() async {
     try {
       _relatives = await RelativesApiService.instance.list();
+      _relativesLoaded = true;
       await _applyRelAvatarCache();
       _recomputeStatus();
     } catch (e) {

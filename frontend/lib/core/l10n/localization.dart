@@ -12,7 +12,8 @@ class Localization {
       'sirenElapsed': 'Thời gian từ lúc bật',
       'sirenStop': 'Tắt còi',
       'sirenRetry': 'Thử lại',
-      'sirenStopFailed': 'Chưa tắt được còi. Thử lại, hoặc bấm nút trên thiết bị.',
+      'sirenStopFailed':
+          'Chưa tắt được còi. Thử lại, hoặc bấm nút trên thiết bị.',
       'sirenError': 'Không kết nối được máy chủ',
       'fillAllFields': 'Vui lòng nhập đầy đủ thông tin',
       'username': 'Tên tài khoản',
@@ -182,6 +183,153 @@ class Localization {
       'homeViewAll': 'Xem tất cả',
       'homeNoAlerts': 'Chưa có cảnh báo nào',
       'homeAddRelative': 'Thêm',
+      // Hướng dẫn người dùng mới (con trỏ chỉ từng nút)
+      'userGuide': 'Hướng dẫn sử dụng',
+      'tourReplay': 'Xem lại',
+      'tourNext': 'Tiếp',
+      'tourBack': 'Quay lại',
+      'tourSkip': 'Bỏ qua',
+      'tourLater': 'Để sau',
+      'tourStart': 'Bắt đầu',
+      'tourDone': 'Bắt đầu dùng',
+      'tourIntroTitle': 'Chào mừng đến SOS Care',
+      'tourIntroBody':
+          'Mình đi qua vài chỗ quan trọng, chưa tới một phút. Con trỏ sẽ chỉ từng nút cho bạn.',
+      'tourAddTitle': 'Bắt đầu bằng người thân',
+      'tourAddBody':
+          'Bấm nút này, nhập tên và quan hệ. Mọi thứ khác trong app đều xoay quanh người này.',
+      'tourStatusTitle': 'Trạng thái hiện tại',
+      'tourStatusBody':
+          'Khối này đổi màu theo tình trạng: An toàn, Cảnh báo, Khẩn cấp hoặc Mất kết nối. Màu xám nghĩa là chưa có dữ liệu từ hộp SOS.',
+      'tourDeviceTitle': 'Ghép hộp SOS',
+      'tourDeviceBody':
+          'Vào Quản lý thiết bị, quét mã QR dưới đáy hộp. Chưa ghép thì nút SOS trên hộp không báo về app được.',
+      'tourSosTitle': 'Báo động từ xa',
+      'tourSosBody':
+          'Cần người thân chú ý ngay? Bấm nút đỏ này để hệ thống gọi các số khẩn cấp và gửi SMS kèm vị trí.',
+      'tourMapTitle': 'Bản đồ',
+      'tourMapBody': 'Xem vị trí người thân và đặt vị trí nhà ở đây.',
+      'tourAlertsTitle': 'Lịch sử cảnh báo',
+      'tourAlertsBody':
+          'Mỗi lần hộp SOS được bấm, cảnh báo hiện ở đây kèm giờ và vị trí.',
+      'tourSettingsTitle': 'Cài đặt',
+      'tourSettingsBody':
+          'Ngôn ngữ, chế độ tối, âm thanh cảnh báo và tài khoản nằm ở tab này.',
+      'tourGuideTitle': 'Quên thì xem lại',
+      'tourGuideBody':
+          'Sổ tay từng chủ đề và nút chạy lại hướng dẫn nằm ở nhóm Trợ giúp. Bấm dòng này để mở.',
+      'tourEndTitle': 'Xong rồi',
+      'tourEndBody': 'Việc đầu tiên nên làm: ghép hộp SOS với người thân.',
+      // Sổ tay hướng dẫn
+      'chatSuggestGuide': 'Hướng dẫn sử dụng ứng dụng',
+      'helpGroup': 'Trợ giúp',
+      'helpRowTitle': 'Xem lại hướng dẫn',
+      'helpRowSub': 'Sổ tay từng chủ đề và chạy lại hướng dẫn',
+      'helpTitle': 'Sổ tay hướng dẫn',
+      'helpSearchHint': 'Tìm chủ đề, ví dụ: QR, vị trí nhà',
+      'helpRerunTitle': 'Chạy lại hướng dẫn trực quan',
+      'helpRerunBody': 'Con trỏ chỉ từng nút ngay trên màn hình app',
+      'helpNoResult': 'Không có chủ đề nào khớp "{q}"',
+      'helpRead': 'Đã xem',
+      'helpUnread': 'Chưa xem',
+      'helpPageOf': 'Trang {i} / {n}',
+      'helpDone': 'Xong',
+      'helpClose': 'Đóng',
+      'help_ch_start': 'Bắt đầu',
+      'help_ch_watch': 'Theo dõi',
+      'help_ch_sos': 'Khi có SOS',
+      'help_ill_hereOnScreen': 'Nút này trên màn hình app',
+      'help_ill_qrUnderBox': 'Mã in ở mặt đáy hộp SOS',
+      'help_ill_fullName': 'Họ tên',
+      'help_ill_phone': 'Số điện thoại',
+      'help_ill_online': 'Trực tuyến',
+      'help_ill_rowSos': 'Bà Lan bấm nút SOS',
+      'help_ill_rowBattery': 'Pin hộp SOS còn 18%',
+      'help_ill_rowDone': 'Đã xác nhận',
+      'help_ill_sosConfirmTitle': 'Xác nhận báo động từ xa',
+      'help_ill_sendSos': 'GỬI BÁO ĐỘNG',
+      'help_ill_call115': 'Khẩn cấp: gọi 115',
+      'help_add_title': 'Thêm người thân',
+      'help_add_desc': 'Tạo hồ sơ người bạn muốn theo dõi',
+      'help_add_1_t': 'Bấm nút thêm',
+      'help_add_1_b':
+          'Ở Trang chủ, bấm "Thêm người thân đầu tiên". Đã có người rồi thì bấm nút Thêm cạnh hàng ảnh tròn.',
+      'help_add_2_t': 'Nhập thông tin',
+      'help_add_2_b':
+          'Điền tên, tuổi và các thông tin app hỏi rồi bấm Lưu. Bạn có thể thêm nhiều người và sửa lại sau.',
+      'help_add_3_t': 'Người thân hiện ở đầu Trang chủ',
+      'help_add_3_b':
+          'Chưa ghép hộp SOS thì trạng thái là Mất kết nối và viền ảnh màu xám. Bước kế tiếp là ghép hộp.',
+      'help_pair_title': 'Ghép hộp SOS bằng QR',
+      'help_pair_desc': 'Nối hộp SOS với người thân để nhận cảnh báo',
+      'help_pair_1_t': 'Mở Quản lý thiết bị',
+      'help_pair_1_b':
+          'Ở Trang chủ, bấm nút "Quản lý thiết bị" trong hàng nút nhanh.',
+      'help_pair_2_t': 'Quét mã QR dưới đáy hộp',
+      'help_pair_2_b':
+          'Bật nguồn hộp, bấm "Quét mã QR" rồi đưa mã in ở mặt đáy hộp vào trong khung camera.',
+      'help_pair_3_t': 'Kiểm tra trạng thái',
+      'help_pair_3_b':
+          'Ghép xong, hộp chuyển sang trực tuyến. Chưa ghép thì nút SOS trên hộp không báo về app được.',
+      'help_status_title': 'Đọc trạng thái',
+      'help_status_desc': 'Màu nền cho biết tình hình ngay',
+      'help_status_1_t': 'Bốn trạng thái',
+      'help_status_1_b':
+          'Khối "Trạng thái hiện tại" đổi màu theo tình hình: An toàn, Cảnh báo, Khẩn cấp hoặc Mất kết nối. Nhìn màu là biết, khỏi đọc chữ.',
+      'help_status_2_t': 'Ba ô số liệu',
+      'help_status_2_b':
+          'Hàng ô phía trên cho biết kết nối của hộp, pin và số bước chân hôm nay. Bấm ô bước chân để sang tab Sức khỏe.',
+      'help_homeLoc_title': 'Đặt vị trí nhà',
+      'help_homeLoc_desc': 'Để bản đồ biết điểm nhà của người thân',
+      'help_homeLoc_1_t': 'Mở tab Bản đồ',
+      'help_homeLoc_1_b':
+          'Bấm tab Bản đồ ở thanh dưới, hoặc "Xem bản đồ" ở Trang chủ.',
+      'help_homeLoc_2_t': 'Ghim vị trí nhà',
+      'help_homeLoc_2_b':
+          'Bản đồ báo chưa đặt nhà thì bấm "Đặt ngay", tìm địa chỉ hoặc kéo bản đồ để ghim đúng nóc nhà rồi bấm "Lưu vị trí nhà". Khi có SOS, app dùng điểm này để chỉ đường về nhà.',
+      'help_history_title': 'Lịch sử cảnh báo',
+      'help_history_desc': 'Xem lại mọi lần hộp SOS được bấm',
+      'help_history_1_t': 'Mở tab Lịch sử',
+      'help_history_1_b':
+          'Số đỏ trên tab cho biết còn bao nhiêu cảnh báo chưa đọc hoặc chưa xác nhận.',
+      'help_history_2_t': 'Phân biệt đã xử lý và chưa',
+      'help_history_2_b':
+          'Mỗi dòng là một cảnh báo kèm giờ. Cảnh báo chưa xác nhận vẫn còn tính vào số đỏ, để không nhầm là đã xử lý xong.',
+      'help_confirm_title': 'Xác nhận cảnh báo khẩn cấp',
+      'help_confirm_desc': 'Nút X chỉ đóng màn, chưa tính là xử lý',
+      'help_confirm_1_t': 'Màn cảnh báo tự bật',
+      'help_confirm_1_b':
+          'Khi hộp SOS được bấm, app mở màn cảnh báo khẩn cấp cho bạn.',
+      'help_confirm_2_t': 'Nút X chỉ đóng màn',
+      'help_confirm_2_b':
+          'Đóng bằng nút X hoặc phím Back thì cảnh báo vẫn chưa được tính là đã xử lý: số đỏ trên tab Lịch sử vẫn còn.',
+      'help_confirm_3_t': 'Bấm xác nhận khi đã nhận',
+      'help_confirm_3_b':
+          'Bấm "Xác nhận đã nhận cảnh báo" khi bạn đã biết và đang xử lý. Lúc đó cảnh báo mới được tính là xong.',
+      'help_remote_title': 'Báo động từ xa',
+      'help_remote_desc': 'Gọi mọi người chú ý khi bạn cần giúp',
+      'help_remote_1_t': 'Bấm nút đỏ',
+      'help_remote_1_b':
+          'Ở Trang chủ, bấm "Cảnh báo khẩn cấp" khi cần người thân chú ý ngay.',
+      'help_remote_2_t': 'Xác nhận để gửi',
+      'help_remote_2_b':
+          'App hỏi lại một lần cho chắc. Bấm "GỬI BÁO ĐỘNG" thì hệ thống tự gọi các số khẩn cấp, gửi SMS kèm vị trí GPS và bật màn SOS khẩn cấp.',
+      'help_contacts_title': 'Số khẩn cấp',
+      'help_contacts_desc': 'Những người được gọi khi có cảnh báo',
+      'help_contacts_1_t': 'Mở hồ sơ người thân',
+      'help_contacts_1_b':
+          'Bấm "Xem chi tiết" ở khối trạng thái trên Trang chủ để mở hồ sơ người thân, rồi vào mục Số khẩn cấp.',
+      'help_contacts_2_t': 'Thêm liên hệ mới',
+      'help_contacts_2_b':
+          'Nhập tên và số điện thoại đủ 10 chữ số. Khi có báo động, hệ thống gọi tới các số này.',
+      'help_chat_title': 'Chat AI hỗ trợ',
+      'help_chat_desc': 'Hỏi cách xử lý tình huống',
+      'help_chat_1_t': 'Mở trợ lý',
+      'help_chat_1_b':
+          'Bấm "Chat AI hỗ trợ" ở Trang chủ rồi gõ câu hỏi, ví dụ: người thân bị ngã thì làm gì.',
+      'help_chat_2_t': 'Trợ lý chỉ để tham khảo',
+      'help_chat_2_b':
+          'Câu trả lời dùng để tham khảo nhanh. Tình huống nguy hiểm thật thì gọi cấp cứu 115 trước.',
       'homeAgoJust': 'Vừa cập nhật',
       'homeAgoMin': 'Cách đây {n} phút',
       'homeAgoHour': 'Cách đây {n} giờ',
@@ -293,7 +441,8 @@ class Localization {
       'sirenElapsed': 'Time since started',
       'sirenStop': 'Stop alarm',
       'sirenRetry': 'Retry',
-      'sirenStopFailed': 'Could not stop the alarm. Retry, or press the button on the device.',
+      'sirenStopFailed':
+          'Could not stop the alarm. Retry, or press the button on the device.',
       'sirenError': 'Cannot reach the server',
       'fillAllFields': 'Please fill in all fields',
       'username': 'Username',
@@ -463,6 +612,153 @@ class Localization {
       'homeViewAll': 'View all',
       'homeNoAlerts': 'No alerts yet',
       'homeAddRelative': 'Add',
+      // First-run tour (a pointer shows each button)
+      'userGuide': 'User guide',
+      'tourReplay': 'Replay',
+      'tourNext': 'Next',
+      'tourBack': 'Back',
+      'tourSkip': 'Skip',
+      'tourLater': 'Later',
+      'tourStart': 'Start',
+      'tourDone': 'Get started',
+      'tourIntroTitle': 'Welcome to SOS Care',
+      'tourIntroBody':
+          'Let us walk through the key spots, it takes under a minute. A pointer will show you each button.',
+      'tourAddTitle': 'Start with a relative',
+      'tourAddBody':
+          'Tap this button and enter a name and relationship. Everything else in the app is built around this person.',
+      'tourStatusTitle': 'Current status',
+      'tourStatusBody':
+          'This block changes colour with the situation: Safe, Warning, Emergency or Offline. Grey means no data from the SOS box yet.',
+      'tourDeviceTitle': 'Pair the SOS box',
+      'tourDeviceBody':
+          'Open Manage device and scan the QR code under the box. Until it is paired, the SOS button cannot reach the app.',
+      'tourSosTitle': 'Remote alarm',
+      'tourSosBody':
+          'Need your relatives right now? Tap this red button and the system calls the emergency numbers and texts the location.',
+      'tourMapTitle': 'Map',
+      'tourMapBody':
+          'See where your relative is and set their home location here.',
+      'tourAlertsTitle': 'Alert history',
+      'tourAlertsBody':
+          'Every time the SOS box is pressed, the alert shows up here with the time and location.',
+      'tourSettingsTitle': 'Settings',
+      'tourSettingsBody':
+          'Language, dark mode, alert sound and your account live in this tab.',
+      'tourGuideTitle': 'Need it again?',
+      'tourGuideBody':
+          'The topic handbook and the replay button live in the Help group. Tap this row to open it.',
+      'tourEndTitle': 'All done',
+      'tourEndBody': 'First thing to do: pair the SOS box with your relative.',
+      // User handbook
+      'chatSuggestGuide': 'How to use the app',
+      'helpGroup': 'Help',
+      'helpRowTitle': 'Review the guide',
+      'helpRowSub': 'Topic handbook and guide replay',
+      'helpTitle': 'User handbook',
+      'helpSearchHint': 'Search topics, e.g. QR, home location',
+      'helpRerunTitle': 'Replay the visual guide',
+      'helpRerunBody': 'The cursor points at each button on the real screen',
+      'helpNoResult': 'No topic matches "{q}"',
+      'helpRead': 'Read',
+      'helpUnread': 'New',
+      'helpPageOf': 'Page {i} / {n}',
+      'helpDone': 'Done',
+      'helpClose': 'Close',
+      'help_ch_start': 'Getting started',
+      'help_ch_watch': 'Monitoring',
+      'help_ch_sos': 'When SOS happens',
+      'help_ill_hereOnScreen': 'This button is on the app screen',
+      'help_ill_qrUnderBox': 'The code is printed under the SOS box',
+      'help_ill_fullName': 'Full name',
+      'help_ill_phone': 'Phone number',
+      'help_ill_online': 'Online',
+      'help_ill_rowSos': 'Grandma Lan pressed SOS',
+      'help_ill_rowBattery': 'SOS box battery at 18%',
+      'help_ill_rowDone': 'Acknowledged',
+      'help_ill_sosConfirmTitle': 'Confirm remote alarm',
+      'help_ill_sendSos': 'SEND ALARM',
+      'help_ill_call115': 'Emergency: call 115',
+      'help_add_title': 'Add a relative',
+      'help_add_desc': 'Create a profile for the person you look after',
+      'help_add_1_t': 'Tap the add button',
+      'help_add_1_b':
+          'On Home, tap "Add first relative". If you already have someone, tap Add next to the row of round photos.',
+      'help_add_2_t': 'Enter their details',
+      'help_add_2_b':
+          'Fill in the name, age and the other details the app asks for, then tap Save. You can add more people and edit later.',
+      'help_add_3_t': 'They appear at the top of Home',
+      'help_add_3_b':
+          'Until the SOS box is paired the status is Offline and the photo ring is grey. Pairing the box is the next step.',
+      'help_pair_title': 'Pair the SOS box with QR',
+      'help_pair_desc': 'Link the SOS box to a relative to receive alerts',
+      'help_pair_1_t': 'Open Manage device',
+      'help_pair_1_b': 'On Home, tap "Manage device" in the quick action row.',
+      'help_pair_2_t': 'Scan the QR code under the box',
+      'help_pair_2_b':
+          'Power the box on, tap "Scan QR code" and point the camera at the code printed under the box.',
+      'help_pair_3_t': 'Check the status',
+      'help_pair_3_b':
+          'Once paired, the box shows as online. If it is not paired, the SOS button on the box cannot reach the app.',
+      'help_status_title': 'Read the status',
+      'help_status_desc': 'The background colour tells you at a glance',
+      'help_status_1_t': 'Four states',
+      'help_status_1_b':
+          'The "Current status" block changes colour with the situation: Safe, Warning, Critical or Offline. The colour says it all.',
+      'help_status_2_t': 'Three number tiles',
+      'help_status_2_b':
+          'The row above shows the box connection, battery and today\'s steps. Tap the steps tile to open the Health tab.',
+      'help_homeLoc_title': 'Set the home location',
+      'help_homeLoc_desc': 'Let the map know where home is',
+      'help_homeLoc_1_t': 'Open the Map tab',
+      'help_homeLoc_1_b':
+          'Tap the Map tab on the bottom bar, or "View map" on Home.',
+      'help_homeLoc_2_t': 'Pin the home location',
+      'help_homeLoc_2_b':
+          'If the map says home is not set, tap "Set now", search an address or drag the map to pin the roof, then tap "Save home location". On SOS the app uses it to give directions home.',
+      'help_history_title': 'Alert history',
+      'help_history_desc': 'Review every time the SOS box was pressed',
+      'help_history_1_t': 'Open the History tab',
+      'help_history_1_b':
+          'The red number on the tab shows how many alerts are unread or not yet acknowledged.',
+      'help_history_2_t': 'Handled or not',
+      'help_history_2_b':
+          'Each row is one alert with its time. Alerts that are not acknowledged still count in the red number, so they are never mistaken for done.',
+      'help_confirm_title': 'Acknowledge an emergency alert',
+      'help_confirm_desc': 'The X button only closes the screen',
+      'help_confirm_1_t': 'The alert screen opens by itself',
+      'help_confirm_1_b':
+          'When the SOS box is pressed, the app opens the emergency alert screen for you.',
+      'help_confirm_2_t': 'X only closes the screen',
+      'help_confirm_2_b':
+          'Closing with X or the Back key does not mark the alert as handled: the red number on the History tab stays.',
+      'help_confirm_3_t': 'Acknowledge once you have it',
+      'help_confirm_3_b':
+          'Tap "Acknowledge alert" when you know about it and are acting. Only then is the alert counted as done.',
+      'help_remote_title': 'Remote alarm',
+      'help_remote_desc': 'Get everyone\'s attention when you need help',
+      'help_remote_1_t': 'Tap the red button',
+      'help_remote_1_b':
+          'On Home, tap "Emergency alert" when you need your relatives right now.',
+      'help_remote_2_t': 'Confirm to send',
+      'help_remote_2_b':
+          'The app asks once more. Tap "SEND ALARM" and the system calls the emergency numbers, sends an SMS with the GPS location and opens the SOS screen.',
+      'help_contacts_title': 'Emergency contacts',
+      'help_contacts_desc': 'The people called when there is an alert',
+      'help_contacts_1_t': 'Open the relative profile',
+      'help_contacts_1_b':
+          'Tap "View details" on the status block on Home to open the profile, then go to Emergency contacts.',
+      'help_contacts_2_t': 'Add a new contact',
+      'help_contacts_2_b':
+          'Enter a name and a 10-digit phone number. On an alarm the system calls these numbers.',
+      'help_chat_title': 'AI chat support',
+      'help_chat_desc': 'Ask how to handle a situation',
+      'help_chat_1_t': 'Open the assistant',
+      'help_chat_1_b':
+          'Tap "AI chat support" on Home and type a question, for example: what to do if a relative falls.',
+      'help_chat_2_t': 'For reference only',
+      'help_chat_2_b':
+          'Answers are quick pointers. In a real emergency call 115 first.',
       'homeAgoJust': 'Just updated',
       'homeAgoMin': '{n} min ago',
       'homeAgoHour': '{n} h ago',

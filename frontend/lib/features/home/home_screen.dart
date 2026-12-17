@@ -7,6 +7,7 @@ import '../../ui/common/motion.dart';
 import '../relatives/widgets/relative_picker.dart';
 import '../../ui/layout/soft_background.dart';
 import '../alerts/alert_detail_screen.dart';
+import '../onboarding/tour_keys.dart';
 import 'utils/home_format.dart';
 import 'widgets/home_header.dart';
 import 'widgets/greeting_banner.dart';
@@ -115,6 +116,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     _in(
                       3,
                       AnimatedSwitcher(
+                        // Điểm chỉ của hướng dẫn người dùng mới (gắn ở đây, không gắn vào StatusCard,
+                        // vì lúc chuyển người thân khối cũ và mới cùng tồn tại một lúc).
+                        key: TourKeys.status,
                         duration: const Duration(milliseconds: 280),
                         child: Column(
                           key: ValueKey(

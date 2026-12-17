@@ -13,6 +13,8 @@ import 'profile_screen.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_colors.dart';
 import '../../ui/common/app_icon.dart';
+import '../help/help_screen.dart';
+import '../onboarding/tour_keys.dart';
 
 /// Màn hình Cài đặt & Quản lý Tài khoản (Gộp từ 2 màn cũ)
 class SettingsScreen extends StatefulWidget {
@@ -314,6 +316,40 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   activeTrackColor: switchTrack,
                                   onChanged: (v) => state.updateSettings(
                                     settings.copyWith(isAutoCallEnabled: v),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+
+                          // TRỢ GIÚP: mở Sổ tay (có nút chạy lại hướng dẫn con trỏ).
+                          // Đây là việc mở một màn, không phải cài đặt, nên tách thành nhóm riêng.
+                          SettingsSectionCard(
+                            title: Localization.translate('helpGroup'),
+                            children: [
+                              ListTile(
+                                key: TourKeys.guideRow,
+                                title: Text(
+                                  Localization.translate('helpRowTitle'),
+                                  style: const TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  Localization.translate('helpRowSub'),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                                trailing: const AppIcon(
+                                  AppIcons.chevronRight,
+                                  size: 16,
+                                  color: AppColors.ink500,
+                                ),
+                                onTap: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => const HelpScreen(),
                                   ),
                                 ),
                               ),

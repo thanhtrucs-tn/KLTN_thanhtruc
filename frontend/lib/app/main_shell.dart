@@ -5,6 +5,9 @@ import '../features/home/home_screen.dart';
 import 'relative_tab.dart';
 import '../features/alerts/alerts_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/chat/widgets/ai_chat_fab.dart';
+import '../features/onboarding/tour_controller.dart';
+import '../features/onboarding/tour_overlay.dart';
 
 /// Shell chứa PageView + thanh điều hướng dưới cho 5 tab chính:
 /// 0 Trang chủ, 1 Bản đồ, 2 Sức khỏe, 3 Lịch sử (cảnh báo), 4 Cài đặt.
@@ -18,6 +21,9 @@ class MainShell extends StatefulWidget {
 class _MainShellState extends State<MainShell> {
   static const int _tabCount = 5;
   static const int _alertsTab = 3;
+
+  /// Các tab có nút trợ lý AI nổi: Trang chủ, Sức khỏe, Lịch sử.
+  static const Set<int> _aiFabTabs = {0, 2, 3};
 
   late final PageController _pageController;
 
@@ -33,6 +39,10 @@ class _MainShellState extends State<MainShell> {
     _pageController = PageController(initialPage: initialPage);
     _shownTab = initialPage;
     AppState().addListener(_syncTab);
+    // Tài khoản mới (chưa có người thân) được hướng dẫn một lần sau khi màn hình dựng xong.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      TourController.instance.maybeAutoStart();
+    });
   }
 
   int _shownTab = 0;
@@ -76,23 +86,35 @@ class _MainShellState extends State<MainShell> {
           });
         }
 
-        return Scaffold(
-          body: PageView(
-            controller: _pageController,
-            physics: const NeverScrollableScrollPhysics(),
-            children: const [
-              HomeScreen(),
-              MapTab(),
-              HealthTab(),
-              AlertsScreen(),
-              SettingsScreen(),
-            ],
-          ),
-          bottomNavigationBar: SosBottomNav(
-            currentIndex: currentIndex,
-            onTap: _onNavTap,
-            alertBadgeCount: state.alertBadgeCount,
-          ),
+        // Stack để lớp hướng dẫn người dùng mới phủ được cả thanh tab phía dưới.
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            Scaffold(
+              body: PageView(
+                controller: _pageController,
+                physics: const NeverScrollableScrollPhysics(),
+                children: const [
+                  HomeScreen(),
+                  MapTab(),
+                  HealthTab(),
+                  AlertsScreen(),
+                  SettingsScreen(),
+                ],
+              ),
+              // Nút trợ lý AI nổi góc dưới phải. Không hiện ở Bản đồ (đè nút của bản đồ)
+              // và Cài đặt (đè các dòng cuối danh sách).
+              floatingActionButton: _aiFabTabs.contains(currentIndex)
+                  ? const AiChatFab()
+                  : null,
+              bottomNavigationBar: SosBottomNav(
+                currentIndex: currentIndex,
+                onTap: _onNavTap,
+                alertBadgeCount: state.alertBadgeCount,
+              ),
+            ),
+            const TourOverlay(),
+          ],
         );
       },
     );

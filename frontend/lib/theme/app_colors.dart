@@ -114,6 +114,9 @@ class AppColors {
   static const Color shadowSoft = Color(0x1A000000);
   static const Color scrim = Color(0x40000000);
 
+  /// Lớp tối phủ màn hình khi hướng dẫn người dùng mới (xanh đậm, 66% đục), chừa ô sáng quanh nút đang chỉ.
+  static const Color tourDim = Color(0xA810244A);
+
   // ---------------------------------------------------------------------
   // 3b. Giao diện "mềm" (nền xanh nhạt + thẻ trắng) dùng cho các màn chính
   // ---------------------------------------------------------------------

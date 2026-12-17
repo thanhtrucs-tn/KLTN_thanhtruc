@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/l10n/localization.dart';
+import '../help/help_screen.dart';
 import '../../services/api/api_client.dart';
 import '../../services/api/chat_api_service.dart';
 import '../../theme/app_colors.dart';
@@ -46,52 +48,76 @@ const _suggestions = [
   'Chỉ số huyết áp bao nhiêu là bình thường?',
 ];
 
-/// Các câu gợi ý dạng viên thuốc xếp dọc, chạm là gửi luôn.
+/// Các câu gợi ý dạng viên thuốc xếp dọc, chạm là gửi luôn. Viên cuối là lối tắt mở Sổ tay
+/// hướng dẫn (không gửi cho AI, vì AI không biết giao diện app): có mũi tên để phân biệt.
 class _SuggestionList extends StatelessWidget {
   final ValueChanged<String> onPick;
-  const _SuggestionList({required this.onPick});
+  final VoidCallback onOpenGuide;
+  const _SuggestionList({required this.onPick, required this.onOpenGuide});
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final accent = isDark ? AppColors.primary : AppColors.royal;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (var i = 0; i < _suggestions.length; i++)
-          FadeSlideIn(
-            delay: Duration(milliseconds: 90 * i),
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Material(
-                color: isDark ? AppColors.ink800 : AppColors.white,
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: isDark ? AppColors.ink600 : AppColors.royalSoft,
-                    width: 1.5,
-                  ),
+
+    Widget pill(int i, String text, VoidCallback onTap, {bool arrow = false}) {
+      return FadeSlideIn(
+        delay: Duration(milliseconds: 90 * i),
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: isDark ? AppColors.ink800 : AppColors.white,
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: isDark ? AppColors.ink600 : AppColors.royalSoft,
+                width: 1.5,
+              ),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
                 ),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => onPick(_suggestions[i]),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 11,
-                    ),
-                    child: Text(
-                      _suggestions[i],
-                      style: TextStyle(
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w600,
-                        color: accent,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        text,
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w600,
+                          color: accent,
+                        ),
                       ),
                     ),
-                  ),
+                    if (arrow) ...[
+                      const SizedBox(width: 8),
+                      AppIcon(AppIcons.chevronRight, size: 12, color: accent),
+                    ],
+                  ],
                 ),
               ),
             ),
           ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < _suggestions.length; i++)
+          pill(i, _suggestions[i], () => onPick(_suggestions[i])),
+        pill(
+          _suggestions.length,
+          Localization.translate('chatSuggestGuide'),
+          onOpenGuide,
+          arrow: true,
+        ),
       ],
     );
   }
@@ -480,7 +506,13 @@ class _AiChatScreenState extends State<AiChatScreen> {
                 ),
               ),
               const SizedBox(height: 14),
-              _SuggestionList(onPick: _send),
+              _SuggestionList(
+                onPick: _send,
+                onOpenGuide: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const HelpScreen()),
+                ),
+              ),
               Center(
                 child: TextButton.icon(
                   onPressed: _openHistory,
