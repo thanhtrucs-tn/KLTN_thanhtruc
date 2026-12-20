@@ -77,10 +77,19 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Khóa lưu tab đang mở, để tải lại trang (F5 trên web) không bị đẩy về Trang chủ.
+  static const _navTabKey = 'nav_tab';
+
   /// Chuyển tab ở thanh điều hướng dưới.
   void setNavIndex(int index) {
     _currentNavIndex = index;
+    _saveNavIndex(index);
     notifyListeners();
+  }
+
+  Future<void> _saveNavIndex(int index) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(_navTabKey, index);
   }
 
   /// Ghi nhận trạng thái kết nối realtime (Socket.IO).
@@ -142,6 +151,10 @@ class AppState extends ChangeNotifier {
       persist: remember,
     );
     await AuthService.instance.cacheProfile(profile);
+    // Đăng nhập mới thì bắt đầu ở Trang chủ, không lấy tab của lần trước.
+    _currentNavIndex = 0;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_navTabKey);
     await restoreSession(profile);
   }
 
@@ -150,11 +163,18 @@ class AppState extends ChangeNotifier {
   Future<void> restoreSession(UserProfile profile) async {
     _currentAccountId = profile.email;
     _userProfile = profile;
+    final prefs = await SharedPreferences.getInstance();
+    _currentNavIndex = prefs.getInt(_navTabKey) ?? 0;
     await _loadAvatarLocalPath();
     _activeAlert = null;
+    await refreshData();
+    notifyListeners();
+  }
+
+  /// Tải lại người thân rồi tới cảnh báo (dùng khi vào app và khi kéo xuống để làm mới).
+  Future<void> refreshData() async {
     await reloadRelatives();
     await reloadAlerts();
-    notifyListeners();
   }
 
   /// Đăng xuất: xóa JWT, reset danh sách về rỗng (không dùng mock default).
@@ -167,6 +187,8 @@ class AppState extends ChangeNotifier {
           .timeout(const Duration(seconds: 3), onTimeout: () {});
     }
     await TokenStorage.clearToken();
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_navTabKey);
     _currentAccountId = null;
     _currentNavIndex = 0;
     _activeAlert = null;

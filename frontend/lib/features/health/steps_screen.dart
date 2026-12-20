@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/models/elderly_model.dart';
+import '../../core/state/app_state.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../core/l10n/localization.dart';
@@ -104,113 +105,120 @@ class _StepsScreenState extends State<StepsScreen> {
               const RelativePicker(),
               _dateStrip(ink, muted, accent, isDark),
               Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                  children: [
-                    Center(
-                      child: StepGauge(
-                        progress: total / StepSimulator.goal,
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                Text(
-                                  _fmt(total),
-                                  style: TextStyle(
-                                    fontSize: 38,
-                                    fontWeight: FontWeight.w700,
-                                    color: accent,
-                                  ),
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  Localization.translate('stUnit'),
-                                  style: TextStyle(fontSize: 15, color: ink),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text.rich(
-                              TextSpan(
-                                text: Localization.translate(
-                                  'stGoalLine',
-                                ).replaceAll('{n}', _fmt(StepSimulator.goal)),
-                                style: TextStyle(fontSize: 12.5, color: muted),
+                child: RefreshIndicator(
+                  onRefresh: AppState().refreshData,
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
+                    children: [
+                      Center(
+                        child: StepGauge(
+                          progress: total / StepSimulator.goal,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
                                 children: [
-                                  TextSpan(
-                                    text: ' · $pct%',
+                                  Text(
+                                    _fmt(total),
                                     style: TextStyle(
+                                      fontSize: 38,
                                       fontWeight: FontWeight.w700,
-                                      color: pct >= 100
-                                          ? (isDark
-                                                ? AppColors.ok
-                                                : AppColors.okDeep)
-                                          : muted,
+                                      color: accent,
                                     ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    Localization.translate('stUnit'),
+                                    style: TextStyle(fontSize: 15, color: ink),
                                   ),
                                 ],
                               ),
-                            ),
-                          ],
+                              const SizedBox(height: 4),
+                              Text.rich(
+                                TextSpan(
+                                  text: Localization.translate(
+                                    'stGoalLine',
+                                  ).replaceAll('{n}', _fmt(StepSimulator.goal)),
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: muted,
+                                  ),
+                                  children: [
+                                    TextSpan(
+                                      text: ' · $pct%',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        color: pct >= 100
+                                            ? (isDark
+                                                  ? AppColors.ok
+                                                  : AppColors.okDeep)
+                                            : muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.only(left: 4, bottom: 8),
-                      child: Text(
-                        Localization.translate('stRangeCaption')
-                            .replaceAll(
-                              '{from}',
-                              _dm(_day.subtract(const Duration(days: 6))),
-                            )
-                            .replaceAll('{to}', _dm(_day)),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
-                          color: muted,
+                      Padding(
+                        padding: const EdgeInsets.only(left: 4, bottom: 8),
+                        child: Text(
+                          Localization.translate('stRangeCaption')
+                              .replaceAll(
+                                '{from}',
+                                _dm(_day.subtract(const Duration(days: 6))),
+                              )
+                              .replaceAll('{to}', _dm(_day)),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: muted,
+                          ),
                         ),
                       ),
-                    ),
-                    Row(
-                      children: [
-                        _stat(
-                          _fmt(avg),
-                          Localization.translate('stAverage'),
-                          accent,
-                          muted,
-                        ),
-                        const SizedBox(width: 10),
-                        _stat(
-                          _fmt(low),
-                          Localization.translate('stLowest'),
-                          accent,
-                          muted,
-                        ),
-                        const SizedBox(width: 10),
-                        _stat(
-                          _fmt(high),
-                          Localization.translate('stHighest'),
-                          accent,
-                          muted,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    _intradayCard(ink, muted),
-                    const SizedBox(height: 14),
-                    _historyCard(ink, muted, accent),
-                    const SizedBox(height: 10),
-                    Center(
-                      child: Text(
-                        Localization.translate('stSimNote'),
-                        style: TextStyle(fontSize: 11.5, color: muted),
+                      Row(
+                        children: [
+                          _stat(
+                            _fmt(avg),
+                            Localization.translate('stAverage'),
+                            accent,
+                            muted,
+                          ),
+                          const SizedBox(width: 10),
+                          _stat(
+                            _fmt(low),
+                            Localization.translate('stLowest'),
+                            accent,
+                            muted,
+                          ),
+                          const SizedBox(width: 10),
+                          _stat(
+                            _fmt(high),
+                            Localization.translate('stHighest'),
+                            accent,
+                            muted,
+                          ),
+                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 14),
+                      _intradayCard(ink, muted),
+                      const SizedBox(height: 14),
+                      _historyCard(ink, muted, accent),
+                      const SizedBox(height: 10),
+                      Center(
+                        child: Text(
+                          Localization.translate('stSimNote'),
+                          style: TextStyle(fontSize: 11.5, color: muted),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],

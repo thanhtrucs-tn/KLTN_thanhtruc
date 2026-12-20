@@ -173,48 +173,61 @@ class _AlertsScreenState extends State<AlertsScreen> {
                   ),
                   const SizedBox(height: 10),
                   Expanded(
-                    child: alerts.isEmpty
-                        ? Center(
-                            child: Text(
-                              _filter == 'Chưa xử lý'
-                                  ? 'Không còn cảnh báo nào chưa xử lý.'
-                                  : Localization.translate('noAlerts'),
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                                color: ink,
-                              ),
-                            ),
-                          )
-                        : ListView.separated(
-                            // Chừa chỗ dưới cùng để nút nổi không che thẻ cuối.
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                            itemCount: alerts.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, i) {
-                              final a = alerts[i];
-                              // Khoá theo id + bộ lọc để đổi bộ lọc thì danh sách hiện lại lần lượt.
-                              return FadeSlideIn(
-                                key: ValueKey('${a.id}-$_filter'),
-                                delay: Duration(
-                                  milliseconds: 45 * (i > 8 ? 8 : i),
-                                ),
-                                child: SoftAlertItem(
-                                  alert: a,
-                                  isLatest: a.id == topAlertId,
-                                  unread: _fresh.contains(a.id),
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) =>
-                                          AlertDetailScreen(alert: a),
+                    child: RefreshIndicator(
+                      onRefresh: state.refreshData,
+                      child: alerts.isEmpty
+                          // Màn rỗng cũng phải cuộn được thì mới kéo để tải lại được.
+                          ? CustomScrollView(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              slivers: [
+                                SliverFillRemaining(
+                                  hasScrollBody: false,
+                                  child: Center(
+                                    child: Text(
+                                      _filter == 'Chưa xử lý'
+                                          ? 'Không còn cảnh báo nào chưa xử lý.'
+                                          : Localization.translate('noAlerts'),
+                                      style: TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                        color: ink,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              );
-                            },
-                          ),
+                              ],
+                            )
+                          : ListView.separated(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              // Chừa chỗ dưới cùng để nút nổi không che thẻ cuối.
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                              itemCount: alerts.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 10),
+                              itemBuilder: (context, i) {
+                                final a = alerts[i];
+                                // Khoá theo id + bộ lọc để đổi bộ lọc thì danh sách hiện lại lần lượt.
+                                return FadeSlideIn(
+                                  key: ValueKey('${a.id}-$_filter'),
+                                  delay: Duration(
+                                    milliseconds: 45 * (i > 8 ? 8 : i),
+                                  ),
+                                  child: SoftAlertItem(
+                                    alert: a,
+                                    isLatest: a.id == topAlertId,
+                                    unread: _fresh.contains(a.id),
+                                    onTap: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            AlertDetailScreen(alert: a),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
                   ),
                 ],
               ),

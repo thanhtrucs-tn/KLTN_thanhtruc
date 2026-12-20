@@ -12,21 +12,30 @@
 | [docs/markdown/KIEN-TRUC.md](docs/markdown/KIEN-TRUC.md) | Hiểu code: luồng dữ liệu, màn nào ở file nào, từ điển thuật ngữ |
 | [docs/markdown/CAU-HINH.md](docs/markdown/CAU-HINH.md) | Biến môi trường, đăng nhập Google, mã QR, bản đồ, trợ lý AI |
 | [docs/markdown/KET-NOI-THIET-BI.md](docs/markdown/KET-NOI-THIET-BI.md) | Nối thiết bị thật (ESP32) với hệ thống |
+| [docs/markdown/TRIEN-KHAI-SERVER.md](docs/markdown/TRIEN-KHAI-SERVER.md) | Đưa bản mới lên server AWS, kiểm tra sau khi đưa lên |
+| [docs/markdown/API.md](docs/markdown/API.md), [BE.md](docs/markdown/BE.md) | Danh sách API; backend hoạt động ra sao |
+| [docs/markdown/SOS-Care-tai-lieu-he-thong.md](docs/markdown/SOS-Care-tai-lieu-he-thong.md), [TRINH-BAY-KIEN-TRUC.md](docs/markdown/TRINH-BAY-KIEN-TRUC.md) | Tổng quan hệ thống; bản để đọc trước khi bảo vệ |
 | [backend/README.md](backend/README.md) | Lệnh, API và cấu trúc của backend |
+
+Bản đang chạy thật: web https://thanhtruc10.id.vn, API https://api.thanhtruc10.id.vn, MQTT `mqtt.thanhtruc10.id.vn:8883` (TLS).
 
 ## Hệ thống gồm những gì
 
 ```text
-Thiết bị đeo / hộp SOS  ──REST──►  Backend (Node.js)  ──Socket.IO──►  App Flutter (người chăm sóc)
-                                        │      ▲                              │
-                                        ▼      └──────────── REST + JWT ──────┘
-                                    PostgreSQL
+Hộp SOS ESP32 ──MQTT──► Mosquitto ──┐
+                                     ▼
+Thiết bị giả lập ──REST────────► Backend (Node.js) ──Socket.IO──► App Flutter
+                                     │     ▲                      (người chăm sóc)
+                                     ▼     └───── REST + JWT ─────────┘
+                                 PostgreSQL
 ```
+
+(Hộp SOS ESP32 gửi qua MQTT; thiết bị giả lập hoặc thiết bị khác có thể gửi bằng REST.)
 
 | Thư mục | Nội dung | Công nghệ |
 |---|---|---|
 | `frontend/` | Ứng dụng cho người chăm sóc (Android, web) | Flutter, Dart |
-| `backend/` | API, realtime, cơ sở dữ liệu, broker MQTT | Node.js, Express, PostgreSQL, Sequelize, Socket.IO, Docker |
+| `backend/` | API, realtime, cơ sở dữ liệu, broker MQTT, cấu hình triển khai (Caddy) | Node.js, Express, PostgreSQL, Sequelize, Socket.IO, Mosquitto, Docker |
 | `scripts/` | Script đóng gói mã nguồn | PowerShell |
 | `docs/markdown/` | Tài liệu bàn giao | |
 
@@ -41,12 +50,14 @@ Năm tab chính của app: **Trang chủ, Bản đồ, Sức khỏe, Lịch sử
 | Nhận cảnh báo SOS / té ngã realtime, thông báo trên máy | Chạy thật |
 | Lịch sử cảnh báo, đánh dấu đã đọc, đã xử lý | Chạy thật |
 | Bản đồ vị trí, chỉ đường, tìm cơ sở y tế gần đó | Chạy thật |
-| Trợ lý AI và lịch sử trò chuyện | Chạy thật (cần API key) |
+| Trợ lý AI và lịch sử trò chuyện, nút AI nổi (mascot) | Chạy thật (cần API key) |
+| Tour hướng dẫn lần đầu và Sổ tay hướng dẫn trong app | Chạy thật |
+| Nhận SOS qua MQTT, bật/tắt còi từ xa | Chạy thật với hộp ESP32 `SOS_BOX_01` (xem `docs/markdown/KET-NOI-THIET-BI.md`) |
 | Ghép thiết bị bằng mã gõ tay hoặc quét QR | Chạy thật (chưa thử quét bằng camera trên máy thật) |
 | Số bước chân ở tab Sức khỏe | **Mô phỏng** (`frontend/lib/features/health/utils/step_simulator.dart`) |
 | Cập nhật firmware thiết bị | **Mô phỏng** (backend chưa có API) |
 | Đổ chuông thiết bị, nghe môi trường xung quanh, gọi điện trong app | **Mô phỏng giao diện** (chưa gửi lệnh tới thiết bị) |
-| Nhận SOS qua MQTT | **Chưa xong**: broker đã chạy, backend chưa nghe MQTT |
+| Cảnh báo ra khỏi vùng an toàn | **Chưa có** |
 
 ## Cài đặt lần đầu (Windows)
 
@@ -111,15 +122,19 @@ Chưa có tài khoản thì bấm **Đăng ký** trong app.
 cd frontend; flutter build apk --release --dart-define=API_URL=http://<IP_LAN>:8081
 ```
 
-File nằm ở `frontend\build\app\outputs\flutter-apk\app-release.apk`.
+File nằm ở `frontend\build\app\outputs\flutter-apk\app-release.apk`. Muốn app trên điện thoại dùng server thật thì đặt `--dart-define=API_URL=https://api.thanhtruc10.id.vn`. APK hiện ký bằng khoá debug, chưa phát hành lên store được.
+
+## Đưa lên server
+
+Quy trình đầy đủ (build web, chép backend, kiểm tra) nằm trong [docs/markdown/TRIEN-KHAI-SERVER.md](docs/markdown/TRIEN-KHAI-SERVER.md). Server không có git; mã được đưa lên bằng `scp`. Đừng chạy lệnh trên server khi chưa đọc tài liệu đó.
 
 ## Kiểm thử
 
 | Lệnh | Chạy trong | Kiểm tra gì |
 |---|---|---|
 | `flutter analyze` | `frontend` | Lỗi và cảnh báo trong code Dart |
-| `flutter test` | `frontend` | Test giao diện, API client, quy ước thiết kế |
-| `npm run test:unit` | `backend` | Test nghiệp vụ backend, không cần DB |
+| `flutter test` | `frontend` | Test giao diện, API client, quy ước thiết kế (61 test) |
+| `npm run test:unit` | `backend` | Test nghiệp vụ backend (53 test), không cần DB |
 | `npm run test:e2e` | `backend` | Test đầu-cuối, **chỉ chạy trên DB thử** (xem `backend/README.md`) |
 
 ## Đóng gói mã nguồn để nộp hoặc bàn giao
@@ -137,13 +152,15 @@ powershell -ExecutionPolicy Bypass -File scripts\dong_goi.ps1
 | Không khởi động được backend | Mở Docker Desktop, đợi chạy xong rồi thử lại |
 | Điện thoại không gọi được backend | Cùng Wi-Fi, đúng `IP_LAN`, cho phép cổng 8081 trong Windows Firewall |
 | Container MQTT thoát ngay | Chưa chạy `npm run mqtt:setup` |
+| Gọi REST của thiết bị trên server bị 401 | Server đã đặt `DEVICE_TOKEN`: gửi kèm header `X-Device-Token` |
 | Nút Google báo chưa cấu hình | Xem phần Google trong `docs/markdown/CAU-HINH.md` |
 | Build Flutter lỗi trên Windows do đường dẫn có dấu cách | Xem ghi chú `dependency_overrides` trong `frontend/pubspec.yaml` |
 
 ## Việc nên làm tiếp
 
-1. Viết cầu nối MQTT trong backend (mô tả trong `docs/markdown/KET-NOI-THIET-BI.md`).
-2. Viết firmware ESP32 (repo chưa có mã Arduino).
-3. Thay số bước chân mô phỏng bằng dữ liệu từ cảm biến.
-4. Làm thật các lệnh đổ chuông, nghe xung quanh và cập nhật firmware.
-5. Đổi `applicationId` (đang là `com.dev.kltn_thanhtruc`) và dùng HTTPS trước khi phát hành.
+1. Đưa mã Arduino của hộp SOS vào repo (đang nằm ngoài repo, sketch `iot/sos_box_tls/sos_box_tls.ino`).
+2. Sao lưu: `pg_dump` database trên server, sao lưu khoá `.pem`.
+3. Topic MQTT riêng cho từng hộp (hiện mọi hộp nghe chung `esp32/sos/lenh`).
+4. Thay số bước chân mô phỏng bằng dữ liệu từ cảm biến; làm thật đổ chuông, nghe xung quanh, cập nhật firmware.
+5. Thông báo đẩy (Firebase) để nhận SOS khi app đã đóng; giới hạn tần suất chatbot và đăng nhập sai.
+6. Đổi `applicationId` (đang là `com.dev.kltn_thanhtruc`) và tạo khoá ký riêng trước khi phát hành lên store.

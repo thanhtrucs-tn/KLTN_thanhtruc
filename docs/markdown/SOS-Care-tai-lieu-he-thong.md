@@ -1,7 +1,7 @@
 # SOS Care — Tài liệu tổng quan hệ thống
 
 > Hệ thống giúp người thân theo dõi người cao tuổi từ xa và nhận cảnh báo SOS. Khẩu hiệu: **Connected by Care.**
-> Tài liệu tổng hợp từ mã nguồn và file cấu hình trong repo (commit `81d79d8`, 12/2026).
+> Tài liệu tổng hợp từ mã nguồn và file cấu hình trong repo (commit `bfbbae9`, cập nhật 17/12/2026).
 > Mục đánh dấu **[cần xác nhận]** là phần chưa kiểm chứng được trên thiết bị hoặc môi trường thật.
 
 ## Mục lục
@@ -30,22 +30,22 @@ Người cao tuổi ở nhà một mình có thể té ngã hoặc cần cấp c
 - Người chăm sóc nhận cảnh báo ngay trên app, xem vị trí, chỉ đường và tìm cơ sở y tế gần đó.
 - Người chăm sóc quản lý nhiều người thân, danh bạ khẩn cấp, thiết bị, và hỏi trợ lý AI.
 
-**Ngoài phạm vi hiện tại:** repo chưa có firmware cho ESP32; hệ thống chưa triển khai lên máy chủ công khai.
+**Ngoài phạm vi hiện tại:** repo chưa có firmware cho ESP32 (sketch nằm ngoài repo). Hệ thống đã chạy công khai trên AWS, xem mục 9.
 
 ### Số liệu dự án
 
 | Hạng mục | Số lượng |
 |---|---|
-| Mã app Flutter (`frontend/lib`) | 124 file Dart, khoảng 21.900 dòng |
-| Mã backend (`backend/src`) | 55 file JavaScript, khoảng 3.660 dòng |
-| Mã kiểm thử | 16 file, khoảng 2.350 dòng |
-| Màn hình trong app (file `*_screen.dart`) | 24 |
-| Nhóm chức năng trong app (`features/`) | 9 |
+| Mã app Flutter (`frontend/lib`) | 135 file Dart, khoảng 24.400 dòng |
+| Mã backend (`backend/src`) | 55 file JavaScript, khoảng 3.740 dòng |
+| Mã kiểm thử | 18 file |
+| Màn hình trong app (file `*_screen.dart`) | 26 |
+| Nhóm chức năng trong app (`features/`) | 11 |
 | Module backend | 7 |
 | API REST | 32 endpoint |
 | Bảng dữ liệu | 10 (11 file migration) |
-| Test tự động chạy không cần server | 104 (51 backend, 53 app) |
-| Lịch sử Git | 40 commit, từ 02/06/2026 đến 03/12/2026 |
+| Test tự động chạy không cần server | 114 (53 backend, 61 app) |
+| Lịch sử Git | 43 commit, từ 02/06/2026 đến 17/12/2026 |
 
 ## 2. Người dùng và chức năng
 
@@ -62,14 +62,15 @@ App có 5 tab: **Trang chủ, Bản đồ, Sức khỏe, Lịch sử, Cài đặ
 | Chức năng | Trạng thái |
 |---|---|
 | Đăng ký, đăng nhập, ghi nhớ đăng nhập | Chạy thật |
-| Đăng nhập Google | Có mã nguồn; cần cấu hình OAuth. Trên Android **[cần xác nhận]** |
+| Đăng nhập Google | Chạy thật trên web (đã cấu hình OAuth cho `thanhtruc10.id.vn`). Trên Android cần thêm OAuth client Android + SHA-1 **[cần xác nhận]** |
 | Quản lý người thân, ảnh, danh bạ khẩn cấp, vị trí nhà | Chạy thật |
 | Nhận cảnh báo SOS, té ngã realtime và thông báo trên máy | Chạy thật, **chỉ khi app đang chạy** |
 | Lịch sử cảnh báo, đánh dấu đã đọc và đã xử lý | Chạy thật |
 | Bản đồ vệ tinh, chỉ đường, tìm cơ sở y tế gần đó | Chạy thật |
 | Trợ lý AI và lịch sử trò chuyện | Chạy thật (cần API key) |
 | Ghép thiết bị bằng mã gõ tay hoặc quét QR | Chạy thật; quét bằng camera điện thoại **[cần xác nhận]** |
-| Nhận SOS qua MQTT, bật/tắt còi từ xa | Có mã nguồn và unit test; chạy với hộp thật **[cần xác nhận]** |
+| Nhận SOS qua MQTT, bật/tắt còi từ xa | Chạy thật với hộp `SOS_BOX_01` qua Mosquitto TLS trên server; SOS từ hộp thật đã hiện lên web |
+| Tour hướng dẫn lần đầu, Sổ tay hướng dẫn, nút AI nổi | Chạy thật |
 | Số bước chân ở tab Sức khỏe | **Mô phỏng** (`step_simulator.dart`) |
 | Cập nhật firmware thiết bị | **Mô phỏng**, backend chưa có API |
 | Đổ chuông thiết bị, nghe xung quanh | **Mô phỏng giao diện**, chưa gửi lệnh tới thiết bị |
@@ -80,23 +81,21 @@ App có 5 tab: **Trang chủ, Bản đồ, Sức khỏe, Lịch sử, Cài đặ
 
 ```
  Hộp SOS ESP32                                Người chăm sóc
-   │        │                                  (điện thoại / Chrome)
-   │ MQTT   │ HTTP (REST)                              ▲   │
-   ▼        │                        Socket.IO (đẩy    │   │ REST + JWT
- Broker     │                        cảnh báo realtime)│   │
- MQTT       │                                          │   ▼
-   │        ▼                                          │
-   │   ┌──────────────── Máy chạy Docker (laptop) ─────┴───────────┐
-   └──►│  backend (Node.js, cổng 8081) ──► PostgreSQL 16           │
-       │  mosquitto (1883, 9001: broker thay thế, dùng nội bộ)     │
-       └──────────┬────────────────────────────────────────────────┘
-                  ▼ Dịch vụ bên ngoài
-   Groq (AI) · Google (xác thực đăng nhập) · Overpass (cơ sở y tế)
+   │        │                                  (điện thoại / web)
+   │ MQTT   │ HTTP (REST,                              ▲   │
+   │ (TLS)  │ cần X-Device-Token)    Socket.IO (đẩy    │   │ REST + JWT (HTTPS)
+   ▼        ▼                        cảnh báo realtime)│   ▼
+ ┌───────────────── Server AWS EC2 (Docker Compose) ───────────────┐
+ │ caddy (80/443, HTTPS) ──► backend (Node.js, 8081) ──► PostgreSQL 16 │
+ │ mosquitto (8883 TLS công khai, 1883 chỉ trong mạng Docker)       │
+ └──────────┬────────────────────────────────────────────────────┘
+            ▼ Dịch vụ bên ngoài
+   Groq (AI) · Google (xác thực đăng nhập) · Overpass, Nominatim (cơ sở y tế)
 
  App gọi trực tiếp: Esri / MapTiler (bản đồ) · Nominatim, Photon (địa chỉ) · Google Maps (chỉ đường)
 ```
 
-Theo tài liệu nối thiết bị, hộp SOS hiện đi qua broker công cộng `broker.hivemq.com`. Địa chỉ broker lấy từ biến `DEVICE_MQTT_URL` **[cần xác nhận giá trị đang dùng]**.
+Hộp SOS thật nối thẳng vào Mosquitto của dự án (`mqtt.thanhtruc10.id.vn:8883`, TLS, có mật khẩu). Backend nối cùng broker qua mạng Docker (`DEVICE_MQTT_URL`). Ở máy dev, cùng cấu hình chạy với Mosquitto cục bộ.
 
 **Kiểu kiến trúc: monolith phân module** (một backend, chia thư mục theo nghiệp vụ).
 
@@ -167,10 +166,10 @@ Xóa hay tạo lại container **không mất dữ liệu**, trừ khi chạy `n
 |---|---|---|
 | **Groq** (hoặc API tương thích OpenAI) | Trợ lý AI | Thiếu key trả 503; quá 12 giây trả 504 |
 | **Google tokeninfo** | Xác thực đăng nhập Google | Thiếu `GOOGLE_CLIENT_ID` trả 503 |
-| **Overpass (OpenStreetMap)** | Tìm bệnh viện, phòng khám | Trả 503; kết quả thành công được nhớ 24 giờ |
+| **Overpass (OpenStreetMap)**, dự phòng **Nominatim** | Tìm bệnh viện, phòng khám | Thử 3 máy chủ Overpass (tối đa 8 giây), hỏng hết thì dùng Nominatim; hỏng cả hai trả 503; kết quả thành công được nhớ 24 giờ |
 | **MapTiler / Esri** | Ảnh vệ tinh | Không có key MapTiler thì dùng Esri (chỉ nên dùng khi demo) |
 | **Nominatim, Photon** | Đổi tọa độ thành địa chỉ, tìm địa chỉ | Dịch vụ miễn phí, có giới hạn lượt gọi |
-| **HiveMQ công cộng** | Broker MQTT khi demo | Không có bảo mật, xem mục 8 |
+| **HiveMQ công cộng** | Broker MQTT chỉ khi demo | Không có bảo mật; bản chạy thật không dùng |
 
 Đổi nhà cung cấp AI (Groq, OpenAI, OpenRouter, Ollama) chỉ cần đổi 3 biến `AI_*`, không sửa code.
 
@@ -271,35 +270,46 @@ Thiết bị chưa ghép với ai thì không tạo cảnh báo.
 | Chống truy cập chéo | Mọi truy vấn người thân, cảnh báo, chat đều lọc theo tài khoản |
 | Kiểm tra dữ liệu | Joi bỏ trường lạ, nên không thể tự gửi `role` khi đăng ký |
 | Tải ảnh | Chỉ nhận định dạng ảnh, không nhận SVG, tối đa 5MB |
-| Thiết bị (REST) | Header `X-Device-Token`, chỉ kiểm tra khi có đặt `DEVICE_TOKEN` |
-| Mạng | PostgreSQL chỉ mở trên `127.0.0.1`; Mosquitto bắt buộc đăng nhập và phân quyền topic |
+| Thiết bị (REST) | Header `X-Device-Token`, chỉ kiểm tra khi có đặt `DEVICE_TOKEN`. Server thật đã đặt, máy dev để trống |
+| Mạng | PostgreSQL không mở ra ngoài (trên server chỉ trong mạng Docker); Mosquitto bắt buộc đăng nhập, phân quyền topic và dùng TLS ở cổng công khai 8883; web và API qua HTTPS (Caddy tự cấp chứng chỉ) |
 | Bí mật | Nằm trong `.env.production`, không đưa lên Git; script đóng gói chặn file bí mật |
 
 **Rủi ro còn lại, cần biết trước khi dùng thật:**
 
-- Broker công cộng HiveMQ: người khác có thể đọc tọa độ hoặc gửi SOS giả và lệnh còi.
 - Mọi thiết bị nghe chung một topic lệnh, nên một lệnh làm tất cả cùng kêu.
-- Để trống `DEVICE_TOKEN` thì ai biết mã thiết bị cũng gửi được cảnh báo qua REST.
+- Ở máy dev `DEVICE_TOKEN` để trống, nên ai biết mã thiết bị cũng gửi được cảnh báo qua REST. Đừng mở máy dev ra Internet.
+- Tài khoản demo và dữ liệu mẫu trên server chưa có; chưa giới hạn tần suất chatbot trên link công khai.
 - Ghép thiết bị không yêu cầu chứng minh sở hữu: biết mã là ghép được nếu chưa ai ghép.
 - Chưa giới hạn số lần đăng nhập sai.
-- App và backend nói chuyện bằng HTTP thường (Android đang bật `usesCleartextTraffic`).
+- Trên máy dev, app và backend nói chuyện bằng HTTP thường (Android đang bật `usesCleartextTraffic`). Server thật dùng HTTPS.
 - Ảnh đại diện trong `/uploads` mở được nếu biết đường dẫn, không cần đăng nhập.
 
 ## 9. Hạ tầng triển khai
 
-Hiện hệ thống chạy trên **máy cá nhân trong mạng LAN**. Chưa có máy chủ cloud, tên miền hay HTTPS.
+Có hai môi trường tách biệt, không chia sẻ dữ liệu:
 
-| Service | Image | Cổng | Dữ liệu bền |
+| | Server (công khai) | Máy dev (laptop) |
+|---|---|---|
+| Địa chỉ | Web https://thanhtruc10.id.vn, API https://api.thanhtruc10.id.vn, MQTT `mqtt.thanhtruc10.id.vn:8883` | `http://localhost:8081` hoặc IP LAN |
+| Máy | AWS EC2 `t3.micro`, Ubuntu 24.04, vùng Sydney, Elastic IP | Máy cá nhân |
+| Compose | `docker-compose.yml` + `docker-compose.prod.yml` | `docker-compose.yml` |
+| Mã chạy | Nằm trong image (sửa phải `--build`) | Gắn `./src`, nodemon tự chạy lại |
+| HTTPS | Caddy tự cấp (Let's Encrypt) | Không |
+| Cơ sở dữ liệu | Riêng, không mở cổng ra ngoài | Riêng, mở `127.0.0.1:<DB_PORT>` |
+
+Các service trên server:
+
+| Service | Container | Cổng | Dữ liệu bền |
 |---|---|---|---|
-| postgres | `postgres:16-alpine` | `127.0.0.1:<DB_PORT>` | volume `sos-care-postgres-data` |
-| mosquitto | `eclipse-mosquitto:2` | 1883, 9001 | `mosquitto/data/` |
-| backend | build từ `backend/Dockerfile` | 8081 | `backend/public/` (ảnh) |
+| postgres (`postgres:16-alpine`) | `sos-care-db` | chỉ trong mạng Docker | volume `sos-care-postgres-data` |
+| mosquitto (`eclipse-mosquitto:2`) | `sos-care-mqtt` | 8883 (TLS, công khai); 1883 chỉ nội bộ | volume `sos-care-mosquitto-data` |
+| backend (build từ `backend/Dockerfile`) | `sos-care-api` | 8081 (sau Caddy) | volume `sos-care-uploads` (ảnh) |
+| caddy (`caddy:2-alpine`) | `sos-care-web` | 80, 443 | `./web` (bản web Flutter), volume `sos-care-caddy-data` |
 
-- Cả ba service có **healthcheck**; backend chỉ khởi động khi database và broker sẵn sàng.
-- Cấu hình Compose hiện tại là cho **phát triển**: gắn thư mục mã nguồn vào container và dùng nodemon tự khởi động lại.
-- Điện thoại gọi backend qua IP LAN của máy tính, truyền bằng `--dart-define=API_URL=...`.
-
-Muốn chạy thật cần: build image với `NODE_ENV=production`, mật khẩu và `JWT_SECRET` riêng, đặt `CORS_ORIGIN` cụ thể và `DEVICE_TOKEN`, chạy sau HTTPS.
+- Postgres, mosquitto và backend có **healthcheck**; backend chỉ khởi động khi database sẵn sàng.
+- Server không có git: mã được đưa lên bằng `scp`. Quy trình và lệnh kiểm tra: [TRIEN-KHAI-SERVER.md](TRIEN-KHAI-SERVER.md).
+- Docker trên server không có IPv6, nên backend chạy với `NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection`.
+- Điện thoại ở máy dev gọi backend qua IP LAN của máy tính, truyền bằng `--dart-define=API_URL=...`. Dùng server thật thì đặt `API_URL=https://api.thanhtruc10.id.vn`.
 
 ## 10. CI/CD
 
@@ -307,7 +317,9 @@ Muốn chạy thật cần: build image với `NODE_ENV=production`, mật khẩ
 
 ```
 Sửa code → flutter analyze, flutter test, npm run test:unit → commit
-   → npm run docker:up (backend) → flutter build apk --release (app)
+   → npm run docker:up (chạy thử ở máy dev)
+   → đưa lên server: build web + scp, hoặc scp backend rồi docker compose up --build (xem TRIEN-KHAI-SERVER.md)
+   → flutter build apk --release (app)
 ```
 
 Đóng gói mã nguồn để nộp: `scripts/dong_goi.ps1` tạo file zip đã loại file bí mật, thư viện và file build.
@@ -320,14 +332,14 @@ Hướng bổ sung: GitHub Actions chạy ba lệnh kiểm tra ở trên mỗi k
 
 | Loại | Công cụ | Số lượng | Kết quả |
 |---|---|---|---|
-| Unit test backend | `node --test` | 51 | 51 đạt |
-| Unit / widget test app | `flutter test` | 53 | 53 đạt |
-| Phân tích tĩnh app | `flutter analyze` | — | Không có lỗi |
+| Unit test backend | `node --test` | 53 | 53 đạt |
+| Unit / widget test app | `flutter test` | 61 | 61 đạt |
+| Phân tích tĩnh app | `flutter analyze` | — | Không có lỗi (17/12/2026) |
 | End-to-end API và Socket.IO | `npm run test:e2e` | 64 ca trong `tests/e2e.js` | **Chưa chạy lại khi lập tài liệu** (cần database thử) |
 
 - Backend kiểm thử: tìm cơ sở y tế, chat, thống kê sức khỏe, refresh token, đăng nhập Google, cầu nối MQTT.
-- App kiểm thử: quy ước thiết kế (màu, icon), API người thân, làm mới phiên, đọc QR, một số giao diện.
-- Có trang giả lập hộp SOS tại `http://localhost:8081/simulator/` (dùng Mosquitto nội bộ).
+- App kiểm thử: quy ước thiết kế (màu, icon), API người thân, làm mới phiên, đọc QR, tour hướng dẫn, Sổ tay, hộp thoại còi từ xa, một số giao diện.
+- Có trang giả lập hộp SOS tại `http://localhost:8081/simulator/` (chỉ máy dev, dùng Mosquitto cục bộ).
 
 ## 12. Vận hành và xử lý sự cố
 
@@ -335,6 +347,7 @@ Hướng bổ sung: GitHub Actions chạy ba lệnh kiểm tra ở trên mỗi k
 |---|---|
 | Backend không chạy | Docker Desktop đã mở chưa; `npm run docker:logs` |
 | Thiếu biến môi trường | Server báo đúng tên biến; sửa `backend/.env.production` |
+| Gọi REST của thiết bị trên server bị 401 | Gửi kèm header `X-Device-Token` (server đã đặt `DEVICE_TOKEN`) |
 | Điện thoại không gọi được backend | Cùng Wi-Fi, đúng IP, mở cổng 8081 trong Windows Firewall |
 | Không nhận được cảnh báo | Mã thiết bị trong app trùng `device_id` chưa; app có đang chạy không |
 | Hộp SOS không kết nối | `DEVICE_MQTT_URL`, tên topic; ESP32 chỉ dùng Wi-Fi 2.4 GHz |
@@ -342,7 +355,7 @@ Hướng bổ sung: GitHub Actions chạy ba lệnh kiểm tra ở trên mỗi k
 | Trợ lý AI báo lỗi | Kiểm tra `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` |
 | Nút Google báo chưa cấu hình | Xem `CAU-HINH.md` mục 3 |
 
-**Cần sao lưu:** database (volume `sos-care-postgres-data`) và ảnh (`backend/public/uploads`).
+**Cần sao lưu:** database (volume `sos-care-postgres-data`), ảnh (`backend/public/uploads` ở máy dev, volume `sos-care-uploads` trên server) và khoá SSH `.pem`.
 
 > **Rủi ro:** repo **không có** service sao lưu, cũng chưa có giám sát và cảnh báo khi server dừng.
 
@@ -352,11 +365,10 @@ Hướng bổ sung: GitHub Actions chạy ba lệnh kiểm tra ở trên mỗi k
 |---|---|
 | App tắt thì không nhận được SOS | Thêm thông báo đẩy từ server (Firebase Cloud Messaging) |
 | Repo chưa có firmware ESP32 | Đưa mã Arduino vào repo, ghi rõ linh kiện **[cần xác nhận linh kiện]** |
-| Broker MQTT công cộng, topic dùng chung | Dùng Mosquitto có mật khẩu và TLS, mỗi thiết bị một topic |
-| Mosquitto nội bộ chưa nối được với cầu nối mặc định | Cấp quyền ghi `esp32/sos/vitri` trong `acl`, đặt `DEVICE_MQTT_URL` kèm tài khoản |
+| Topic MQTT dùng chung cho mọi hộp (broker đã riêng, có mật khẩu và TLS) | Mỗi thiết bị một topic |
 | Bảng `locations` tăng liên tục (có thể mỗi 5 giây một dòng) | Chỉ lưu khi di chuyển đủ xa, hoặc xóa dữ liệu cũ định kỳ |
-| Chưa HTTPS, chưa triển khai công khai | Thuê máy chủ, đặt sau reverse proxy có HTTPS |
-| Chưa sao lưu và giám sát | Sao lưu database hằng đêm, dùng Uptime Kuma |
+| Chưa dữ liệu và tài khoản demo riêng trên server | Tạo tài khoản và dữ liệu mẫu trước buổi bảo vệ |
+| Chưa sao lưu (`pg_dump`) và giám sát | Sao lưu database hằng đêm, dùng Uptime Kuma |
 | Chưa CI | GitHub Actions |
 | Chưa đổi và quên mật khẩu | Thêm API và màn hình |
 | Chưa giới hạn đăng nhập sai | Thêm rate limit |

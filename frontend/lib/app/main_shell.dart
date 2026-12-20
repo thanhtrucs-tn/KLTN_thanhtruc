@@ -42,6 +42,8 @@ class _MainShellState extends State<MainShell> {
     // Tài khoản mới (chưa có người thân) được hướng dẫn một lần sau khi màn hình dựng xong.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       TourController.instance.maybeAutoStart();
+      // Tải lại trang khi đang ở tab Lịch sử: vẫn tính là đã mở xem cảnh báo.
+      if (initialPage == _alertsTab) AppState().markAllAlertsRead();
     });
   }
 

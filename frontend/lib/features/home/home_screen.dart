@@ -93,104 +93,112 @@ class _HomeScreenState extends State<HomeScreen> {
           body: SoftBackground(
             child: SafeArea(
               bottom: false,
-              child: ListView(
-                padding: const EdgeInsets.only(bottom: 24),
-                children: [
-                  // Các khối hiện lần lượt từ trên xuống (so le 70ms) khi mở màn.
-                  _in(0, HomeHeader(state: state, muted: muted)),
-                  _in(
-                    1,
-                    GreetingBanner(
-                      state: state,
-                      ink: ink,
-                      muted: muted,
-                      isDark: isDark,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  _in(2, const RelativePicker(alwaysShow: true, showAdd: true)),
-                  if (elderly == null)
-                    _in(3, EmptyRelativesCard(ink: ink, muted: muted))
-                  else ...[
-                    // Đổi người thân hoặc đổi trạng thái thì ba khối này mờ chéo sang nội dung mới.
+              child: RefreshIndicator(
+                onRefresh: state.refreshData,
+                child: ListView(
+                  // Nội dung ngắn hơn màn hình vẫn kéo xuống được.
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.only(bottom: 24),
+                  children: [
+                    // Các khối hiện lần lượt từ trên xuống (so le 70ms) khi mở màn.
+                    _in(0, HomeHeader(state: state, muted: muted)),
                     _in(
-                      3,
-                      AnimatedSwitcher(
-                        // Điểm chỉ của hướng dẫn người dùng mới (gắn ở đây, không gắn vào StatusCard,
-                        // vì lúc chuyển người thân khối cũ và mới cùng tồn tại một lúc).
-                        key: TourKeys.status,
-                        duration: const Duration(milliseconds: 280),
-                        child: Column(
-                          key: ValueKey(
-                            '${elderly.id}-${elderly.status}-${elderly.isOffline}',
+                      1,
+                      GreetingBanner(
+                        state: state,
+                        ink: ink,
+                        muted: muted,
+                        isDark: isDark,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _in(
+                      2,
+                      const RelativePicker(alwaysShow: true, showAdd: true),
+                    ),
+                    if (elderly == null)
+                      _in(3, EmptyRelativesCard(ink: ink, muted: muted))
+                    else ...[
+                      // Đổi người thân hoặc đổi trạng thái thì ba khối này mờ chéo sang nội dung mới.
+                      _in(
+                        3,
+                        AnimatedSwitcher(
+                          // Điểm chỉ của hướng dẫn người dùng mới (gắn ở đây, không gắn vào StatusCard,
+                          // vì lúc chuyển người thân khối cũ và mới cùng tồn tại một lúc).
+                          key: TourKeys.status,
+                          duration: const Duration(milliseconds: 280),
+                          child: Column(
+                            key: ValueKey(
+                              '${elderly.id}-${elderly.status}-${elderly.isOffline}',
+                            ),
+                            children: [
+                              StatRow(
+                                e: elderly,
+                                ink: ink,
+                                muted: muted,
+                                isDark: isDark,
+                              ),
+                              StatusCard(
+                                e: elderly,
+                                ink: ink,
+                                muted: muted,
+                                isDark: isDark,
+                              ),
+                            ],
                           ),
-                          children: [
-                            StatRow(
-                              e: elderly,
-                              ink: ink,
-                              muted: muted,
-                              isDark: isDark,
-                            ),
-                            StatusCard(
-                              e: elderly,
-                              ink: ink,
-                              muted: muted,
-                              isDark: isDark,
-                            ),
-                          ],
                         ),
                       ),
-                    ),
-                    _in(
-                      4,
-                      QuickActions(
-                        state: state,
-                        e: elderly,
-                        ink: ink,
-                        isDark: isDark,
+                      _in(
+                        4,
+                        QuickActions(
+                          state: state,
+                          e: elderly,
+                          ink: ink,
+                          isDark: isDark,
+                        ),
                       ),
-                    ),
-                    _in(
-                      5,
-                      SectionTitle(
-                        title: Localization.translate('homeLocation'),
-                        action: Localization.translate('homeViewMap'),
-                        onAction: () => state.setNavIndex(HomeTabs.map),
-                        ink: ink,
-                        isDark: isDark,
+                      _in(
+                        5,
+                        SectionTitle(
+                          title: Localization.translate('homeLocation'),
+                          action: Localization.translate('homeViewMap'),
+                          onAction: () => state.setNavIndex(HomeTabs.map),
+                          ink: ink,
+                          isDark: isDark,
+                        ),
                       ),
-                    ),
-                    _in(
-                      5,
-                      LocationPreview(
-                        e: elderly,
-                        ink: ink,
-                        muted: muted,
-                        isDark: isDark,
+                      _in(
+                        5,
+                        LocationPreview(
+                          e: elderly,
+                          ink: ink,
+                          muted: muted,
+                          isDark: isDark,
+                        ),
                       ),
-                    ),
-                    _in(
-                      6,
-                      SectionTitle(
-                        title: Localization.translate('homeRecentAlerts'),
-                        action: Localization.translate('homeViewAll'),
-                        onAction: () => state.setNavIndex(HomeTabs.alerts),
-                        ink: ink,
-                        isDark: isDark,
+                      _in(
+                        6,
+                        SectionTitle(
+                          title: Localization.translate('homeRecentAlerts'),
+                          action: Localization.translate('homeViewAll'),
+                          onAction: () => state.setNavIndex(HomeTabs.alerts),
+                          ink: ink,
+                          isDark: isDark,
+                        ),
                       ),
-                    ),
-                    _in(
-                      6,
-                      RecentAlerts(
-                        state: state,
-                        e: elderly,
-                        ink: ink,
-                        muted: muted,
-                        isDark: isDark,
+                      _in(
+                        6,
+                        RecentAlerts(
+                          state: state,
+                          e: elderly,
+                          ink: ink,
+                          muted: muted,
+                          isDark: isDark,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),

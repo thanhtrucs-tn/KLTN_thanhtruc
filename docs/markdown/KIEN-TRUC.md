@@ -22,7 +22,7 @@ Thiết bị **chưa ghép** với người thân nào thì backend trả `deliv
 | `app/` | Khung của app | `MyApp`, cổng kiểm tra đăng nhập, thanh 5 tab |
 | `theme/` | Phong cách chung | Màu, icon, kiểu chữ, theme sáng và tối |
 | `ui/` | Mảnh giao diện dùng chung | Nút, thẻ, khung màn hình, ảnh đại diện, mascot |
-| `features/` | Từng chức năng | Mỗi chức năng một thư mục, chứa màn hình của nó |
+| `features/` | Từng chức năng (11 thư mục: alerts, auth, chat, device, health, help, home, map, onboarding, relatives, settings) | Mỗi chức năng một thư mục, chứa màn hình của nó |
 | `services/` | Nói chuyện với bên ngoài | Gọi API, socket, thông báo, lưu token |
 | `core/` | Lõi dữ liệu | `state/` (state toàn cục), `models/` (khuôn dữ liệu), `l10n/` (chữ đa ngôn ngữ) |
 
@@ -69,6 +69,9 @@ Quy tắc đặt file mới: dùng ở **một** chức năng thì để trong `
 | Quét QR | `features/device/qr_scan_screen.dart` |
 | Đổ chuông thiết bị / Nghe xung quanh (mô phỏng) | `features/device/ringing_device_screen.dart`, `ambient_listen_screen.dart` |
 | Trợ lý AI / Lịch sử trò chuyện | `features/chat/ai_chat_screen.dart`, `chat_history_screen.dart` |
+| Nút AI nổi (mascot, góc dưới phải) | `features/chat/widgets/ai_chat_fab.dart`, gắn vào `app/main_shell.dart` |
+| Sổ tay hướng dẫn trong app | `features/help/help_screen.dart`, `help_book_screen.dart`, nội dung ở `help_content.dart` |
+| Tour hướng dẫn lần đầu | `features/onboarding/` (`tour_overlay.dart` vẽ lớp phủ, `tour_keys.dart` neo vào widget, `tour_storage.dart` nhớ đã xem) |
 | Cài đặt / Hồ sơ | `features/settings/settings_screen.dart`, `profile_screen.dart` |
 
 ### Quy ước bắt buộc (có test kiểm tra)
@@ -150,6 +153,7 @@ Trong mỗi module: `xxxRoutes.js` (đường dẫn) → `xxxValidation.js` (ki�
 | Đổi chữ trên giao diện | `frontend/lib/core/l10n/localization.dart` |
 | Đổi màu | `frontend/lib/theme/app_colors.dart` |
 | Sửa giao diện một màn | Mở thư mục chức năng trong `frontend/lib/features/` (xem bảng ở mục 2) |
+| Sửa nội dung Sổ tay hoặc các bước tour | `features/help/help_content.dart`, `features/onboarding/tour_step.dart` (chữ nằm trong `localization.dart`) |
 | Thêm API mới | Thư mục module trong `backend/src/modules/`, gắn route ở `backend/src/routes.js`, thêm hàm gọi ở `frontend/lib/services/` |
 | Thêm loại cảnh báo từ thiết bị | `deviceValidation.js`, `deviceDataService.js` và `device_event_service.dart` |
 | Đổi nhà cung cấp AI | Chỉ sửa 3 biến `AI_*` trong file môi trường |

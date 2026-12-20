@@ -2,7 +2,7 @@
 
 Node.js 20+, Express, PostgreSQL 16, Sequelize, Socket.IO, Mosquitto (MQTT), Docker.
 
-Cài đặt lần đầu: xem [README ở thư mục gốc](../README.md). Biến môi trường: xem [.env.dev](.env.dev).
+Cài đặt lần đầu: xem [README ở thư mục gốc](../README.md). Backend luôn đọc `.env.production` (file này không có trên git). [.env.dev](.env.dev) là file mẫu liệt kê biến cần khai báo, nên không điền bí mật vào đó.
 
 ## Lệnh
 
@@ -10,7 +10,9 @@ Chạy trong thư mục `backend`.
 
 | Lệnh | Việc làm |
 |---|---|
-| `npm run docker:up` | Chạy backend, PostgreSQL, broker; tự tạo bảng; đợi tới khi sẵn sàng |
+| `npm run docker:up` | Chạy backend, PostgreSQL, broker; tự tạo bảng; đợi tới khi sẵn sàng (đọc `.env.production`) |
+| `npm run docker:prod:up` / `docker:prod:down` / `docker:prod:logs` | Bản chạy thật: thêm `docker-compose.prod.yml` (Caddy lo HTTPS, Mosquitto TLS cổng 8883, không mở cổng DB). Dùng trên server, xem `docs/markdown/TRIEN-KHAI-SERVER.md` |
+| `npm run docker:migrate` | Chạy migration trong container |
 | `npm run docker:logs` | Xem log backend |
 | `npm run docker:down` | Tắt, giữ nguyên dữ liệu |
 | `npm run docker:reset` | Tắt và **xóa sạch dữ liệu** |
@@ -24,7 +26,7 @@ Chạy trong thư mục `backend`.
 
 Sửa code trong `src/` thì server trong Docker tự khởi động lại. Server ở cổng 8081.
 
-PostgreSQL chỉ mở trên máy thật (cổng theo `DB_PORT`). Broker mở `1883` và `9001` ra mạng LAN.
+PostgreSQL chỉ mở trên máy thật (cổng theo `DB_PORT`). Ở bản dev, broker mở `1883` và `9001` ra mạng LAN. Ở bản chạy thật, chỉ Caddy (80, 443) và Mosquitto (8883, TLS) mở ra Internet.
 
 ## API
 
@@ -39,7 +41,8 @@ Mọi phản hồi có dạng `{ success, data, message, errors }`.
 | Cảnh báo | `GET/POST /api/alerts`, `PATCH /api/alerts/:id/acknowledge`, `PATCH /api/alerts/:id/read`, `POST /api/alerts/mark-all-read` | Có |
 | Cơ sở y tế | `GET /api/facilities/nearby?lat=&lng=&radius=` | Có |
 | Trợ lý AI | `POST /api/chat`, `GET /api/chat/conversations`, `GET/DELETE /api/chat/conversations/:id` | Có |
-| Thiết bị | `POST /api/sos`, `/api/events`, `/api/location`, `/api/device/status`, `/api/device/battery` | Không; dùng `X-Device-Token` nếu đặt `DEVICE_TOKEN` |
+| Thiết bị | `POST /api/sos`, `/api/events`, `/api/location`, `/api/device/status`, `/api/device/battery` | Không có JWT; cần `X-Device-Token` nếu đặt `DEVICE_TOKEN` (server thật đã đặt, máy dev để trống) |
+| Còi từ xa | `POST /api/relatives/:id/siren` | Có |
 
 Đăng nhập: gửi `Authorization: Bearer <access token>`. Access token sống ngắn; app dùng refresh token để lấy token mới.
 
@@ -69,7 +72,9 @@ src/
   app.js        Cấu hình Express
   server.js     Điểm khởi động
 migrations/     Tạo và đổi bảng
-mosquitto/      Cấu hình broker
+mosquitto/      Cấu hình broker (config/ cho dev, prod/ cho server thật)
+deploy/         Caddyfile, script tạo chứng chỉ MQTT, script thử Overpass/Nominatim
+web/            Bản web Flutter được Caddy phục vụ (chỉ có trên server)
 public/         Trang giả lập hộp SOS và ảnh người dùng tải lên
 scripts/        Script chạy tay
 tests/          e2e.js và unit/
@@ -87,4 +92,4 @@ Test này tạo dữ liệu thật nên **chỉ chạy trên database thử**. H
 docker build --build-arg NODE_ENV=production -t sos-care-backend .
 ```
 
-Cần `.env.production` riêng, mật khẩu và `JWT_SECRET` khác bản phát triển, đặt `CORS_ORIGIN` cụ thể, đặt `DEVICE_TOKEN` và chạy sau HTTPS.
+Trên server dùng `npm run docker:prod:up` (hoặc lệnh đầy đủ trong `docker-compose.prod.yml`). Cần `.env.production` riêng với mật khẩu và `JWT_SECRET` khác bản phát triển, `CORS_ORIGIN` cụ thể và `DEVICE_TOKEN`. HTTPS do Caddy tự cấp.

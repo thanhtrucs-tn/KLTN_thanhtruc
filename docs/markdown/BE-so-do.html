@@ -48,12 +48,13 @@
   <a href="#login">6. Đăng nhập và làm mới phiên</a>
   <a href="#chat">7. Chatbot AI</a>
   <a href="#db">8. Cơ sở dữ liệu</a>
-  <a href="#docker">9. Docker</a>
+  <a href="#docker">9. Docker (máy dev)</a>
+  <a href="#server">10. Bản chạy thật trên server</a>
 </nav>
 
 <main>
 <h1>Backend SOS Care</h1>
-<p class="sub">Sơ đồ tóm tắt. Chi tiết từng chỗ xem <code>BE.md</code>, danh sách endpoint xem <code>API.md</code>.</p>
+<p class="sub">Sơ đồ tóm tắt. Chi tiết từng chỗ xem <code>BE.md</code>, danh sách endpoint xem <code>API.md</code>, đưa lên server xem <code>TRIEN-KHAI-SERVER.md</code>.</p>
 
 <section id="tong-quan">
   <h2>1. Toàn cảnh: ai nói chuyện với ai</h2>
@@ -290,7 +291,7 @@ erDiagram
 </section>
 
 <section id="docker">
-  <h2>9. Docker: ba container chạy cùng nhau</h2>
+  <h2>9. Docker ở máy dev: ba container chạy cùng nhau</h2>
   <p class="why">Lệnh <code>npm run docker:up</code> bật cả ba. Backend chờ hai bên kia khoẻ rồi mới chạy.</p>
   <div class="diagram">
 <pre class="mermaid">
@@ -305,7 +306,30 @@ flowchart LR
   be --> start["Chạy migration, rồi mới mở server<br/>nodemon tự chạy lại khi sửa src/"]
 </pre>
   </div>
-  <div class="note"><b>Chú ý:</b> backend nối MQTT bằng biến <code>DEVICE_MQTT_URL</code>, không phải <code>MQTT_URL</code>. Mosquitto trong Docker bắt buộc đăng nhập, còn code hiện chưa truyền user và mật khẩu khi nối.</div>
+  <div class="note"><b>Chú ý:</b> backend nối MQTT bằng biến <code>DEVICE_MQTT_URL</code>, không phải <code>MQTT_URL</code>. Mosquitto bắt buộc đăng nhập, nên tài khoản đặt ngay trong địa chỉ, ví dụ <code>mqtt://backend:&lt;mật khẩu&gt;@mosquitto:1883</code> (log che mật khẩu thành <code>***</code>).</div>
+</section>
+<section id="server">
+  <h2>10. Bản chạy thật trên server (AWS)</h2>
+  <p class="why">Cùng các container trên, thêm Caddy lo HTTPS. Mã chạy trực tiếp từ image, không có nodemon, không mở cổng database.</p>
+  <div class="diagram">
+<pre class="mermaid">
+flowchart LR
+  user["Trình duyệt / app<br/>thanhtruc10.id.vn"] -- "HTTPS 443" --> cd
+  esp["Hộp SOS ESP32"] -- "MQTT TLS 8883" --> mq
+  subgraph ec2["EC2 Sydney: Docker Compose"]
+    cd["caddy<br/>sos-care-web"] -- "file tĩnh ./web" --> web[("bản web Flutter")]
+    cd -- "api.thanhtruc10.id.vn" --> be["backend<br/>sos-care-api"]
+    mq["mosquitto<br/>sos-care-mqtt"] -- "1883 chỉ trong mạng Docker" --> be
+    be --> pg[("postgres<br/>sos-care-db")]
+  end
+</pre>
+  </div>
+  <ul class="key">
+    <li>Chỉ cổng 80, 443 (Caddy) và 8883 (Mosquitto, TLS) mở ra Internet. Cổng 22 chỉ mở cho IP nhà.</li>
+    <li>REST của thiết bị (<code>/api/sos</code>...) cần header <code>X-Device-Token</code>; hộp thật đi qua MQTT nên không dùng.</li>
+    <li>Sửa backend phải build lại image (<code>up -d --build backend</code>). Sửa web chỉ cần chép <code>build/web</code> vào <code>~/backend/web</code>.</li>
+    <li>Chi tiết quy trình: <code>TRIEN-KHAI-SERVER.md</code>.</li>
+  </ul>
 </section>
 </main>
 

@@ -10,10 +10,13 @@ Backend đọc `backend/.env.production`. Danh sách biến cần khai báo kèm
 | `MQTT_*` (trừ các biến dưới) | Có khi chạy Docker | Broker Mosquitto không khởi động |
 | `DEVICE_MQTT_URL`, `MQTT_TOPIC_*` | Không | Thiếu `DEVICE_MQTT_URL` thì backend không nhận tin từ ESP32 |
 | `GOOGLE_CLIENT_ID` | Không | Đăng nhập Google tắt |
-| `DEVICE_TOKEN` | Không | Không kiểm tra thiết bị |
+| `OVERPASS_URL` | Không | Dùng máy chủ Overpass mặc định |
+| `DEVICE_TOKEN` | Không | Không kiểm tra các API REST của thiết bị (server thật đã đặt, máy dev để trống) |
 | `AI_*` | Không | Riêng trợ lý AI báo lỗi 503 |
 
-File chứa bí mật (`.env.production`, `backend/mosquitto/config/passwd`) **không được commit và không gửi kèm mã nguồn**. Người nhận bàn giao tự tạo giá trị mới.
+`DEVICE_TOKEN` sinh bằng một chuỗi ngẫu nhiên dài, ví dụ lệnh `openssl rand -hex 24`. Server thật và máy dev dùng hai file `.env.production` **khác nhau**.
+
+File chứa bí mật (`.env.production`, `backend/mosquitto/config/passwd`, `backend/mosquitto/prod/passwd`) **không được commit và không gửi kèm mã nguồn**. Người nhận bàn giao tự tạo giá trị mới.
 
 ## 2. Tham số lúc chạy app (`--dart-define`)
 

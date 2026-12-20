@@ -51,11 +51,14 @@ backend/
 │     ├─ chat/             Chatbot AI + lịch sử
 │     └─ health/           Số liệu sức khoẻ theo kỳ
 ├─ migrations/             11 file migration (sequelize-cli)
-├─ mosquitto/config/       mosquitto.conf, acl, passwd (broker MQTT chạy trong Docker)
+├─ mosquitto/config/       mosquitto.conf, acl, passwd (broker MQTT bản dev)
+├─ mosquitto/prod/         mosquitto.conf, acl của server thật (passwd và certs chỉ có trên server)
+├─ deploy/                 Caddyfile, gen-mqtt-certs.sh, test-overpass.sh, test-nominatim.sh
+├─ web/                    bản web Flutter do Caddy phục vụ (chỉ có trên server, không đưa lên git)
 ├─ public/                 uploads/avatars (ảnh người dùng upload), simulator/ (trang giả lập nút SOS)
 ├─ scripts/                seedHealthHistory, setupMqttPasswords, tryFacilities
 ├─ tests/                  unit/ (7 file) và e2e.js (64 ca)
-├─ Dockerfile, docker-compose.yml, .sequelizerc, .env.dev, .env.production
+├─ Dockerfile, docker-compose.yml, docker-compose.prod.yml, .sequelizerc, .env.dev (file mẫu), .env.production
 ```
 
 Mỗi module thường có đủ bộ: `*Routes.js` (khai báo đường dẫn), `*Validation.js` (Joi), `*Controller.js` (xử lý), thêm model Sequelize và service nếu cần.
@@ -124,7 +127,7 @@ Mọi lý do thất bại đều trả **cùng một thông báo** 401 để kh�
 Đọc `Authorization: Bearer <token>`, kiểm tra bằng `verifyToken`, gán `req.user = {id, email, role}`. Token sai hoặc hết hạn thì `errorMiddleware` đổi thành 401 (`Token không hợp lệ` / `Phiên đăng nhập đã hết hạn`). App Flutter bắt 401 để tự đăng xuất hoặc làm mới phiên.
 
 ### 5.6 Xác thực thiết bị (`deviceAuthMiddleware`)
-Thiết bị gửi header `X-Device-Token`. Server so sánh bằng `timingSafeEqual` trên hai bản băm SHA-256 để không dò được token qua thời gian phản hồi. **Nếu `DEVICE_TOKEN` để trống thì bỏ qua kiểm tra** (hiện đang để trống, xem mục 14).
+Thiết bị gửi header `X-Device-Token`. Server so sánh bằng `timingSafeEqual` trên hai bản băm SHA-256 để không dò được token qua thời gian phản hồi. **Nếu `DEVICE_TOKEN` để trống thì bỏ qua kiểm tra** (server thật đã đặt từ 17/12/2026; máy dev để trống, xem mục 14).
 
 ### 5.7 Phân quyền theo chủ sở hữu
 Mọi truy vấn dữ liệu người dùng đều lọc theo `userId = req.user.id` (`findOwnRelative`, `findOwnAlert`, `findOwnConversation`). Truy cập dữ liệu của tài khoản khác sẽ nhận **404** thay vì 403, để không lộ việc bản ghi có tồn tại.
@@ -285,14 +288,14 @@ Giá trị thật nằm trong file môi trường, xem hướng dẫn ở [CAU-H
 | Server | `PORT` (bắt buộc), `NODE_ENV`, `CORS_ORIGIN` (mặc định `*`) | |
 | Database | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (bắt buộc) | Dùng chung cho app và sequelize-cli |
 | JWT | `JWT_SECRET` (bắt buộc), `JWT_EXPIRES_IN`, `REFRESH_TOKEN_DAYS`, `REFRESH_TOKEN_DAYS_SHORT` | Mặc định 30m, 30 ngày, 1 ngày |
-| Thiết bị | `DEVICE_TOKEN` | Trống = không kiểm tra |
+| Thiết bị | `DEVICE_TOKEN` | Trống = không kiểm tra. Server thật đã đặt, máy dev để trống |
 | MQTT | `DEVICE_MQTT_URL`, `MQTT_TOPIC_ALERT`, `MQTT_TOPIC_LOC`, `MQTT_TOPIC_CMD` | Trống `DEVICE_MQTT_URL` = tắt cầu nối |
 | Google | `GOOGLE_CLIENT_ID` | Không phải bí mật, không cần client secret |
 | AI | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS` | Mặc định Groq, `llama-3.3-70b-versatile`, 12000 ms |
 | Overpass | `OVERPASS_URL` | Tuỳ chọn |
 
-**Cần lưu ý (khác với `CLAUDE.md`):**
-- `config.js` **luôn nạp `.env.production`**, và các script npm cũng dùng `--env-file .env.production`. Còn `.env.dev` hiện chỉ là file mẫu (chú thích trong file ghi "chép thành `.env.dev`", nhưng code không đọc nó). `CLAUDE.md` và chú thích trong `mosquitto.conf` vẫn nhắc `.env.dev`, đã lệch với code.
+**Cần lưu ý:**
+- `config.js` **luôn nạp `.env.production`**, và các script npm cũng dùng `--env-file .env.production`. Còn `.env.dev` hiện chỉ là file mẫu (chú thích trong file ghi "chép thành `.env.dev`", nhưng code không đọc nó). `CLAUDE.md` đã sửa cho khớp; chú thích đầu `mosquitto.conf` và `.env.dev` đã đổi sang `.env.production`.
 - Backend nối MQTT bằng **`DEVICE_MQTT_URL`**. Biến `MQTT_URL` chỉ được `docker-compose.yml` đặt cho container (`mqtt://mosquitto:1883`) nhưng **`config.js` không đọc**. Các biến `MQTT_USERNAME`, `MQTT_PASSWORD` cũng không được code backend dùng (hàm `mqtt.connect(url)` chỉ nhận URL). Mosquitto cục bộ trong Docker bắt buộc đăng nhập (`allow_anonymous false`), nên muốn cầu nối dùng broker này thì cần đưa thông tin đăng nhập vào URL hoặc bổ sung code. Hiện cầu nối nghe broker nào là tuỳ giá trị `DEVICE_MQTT_URL`, xem `KET-NOI-THIET-BI.md`.
 
 ## 11. Chạy và triển khai
@@ -333,11 +336,14 @@ Giá trị thật nằm trong file môi trường, xem hướng dẫn ở [CAU-H
 ### 11.4 Trang giả lập nút SOS
 Mở `http://localhost:8081/simulator/` (file `public/simulator/index.html`), kết nối broker qua WebSocket để thử luồng SOS khi chưa có hộp thật.
 
+### 11.5 Bản chạy thật (server AWS)
+Chạy `docker-compose.yml` chồng `docker-compose.prod.yml` (`npm run docker:prod:up`). Khác bản dev: không gắn `./src`, chạy `node` trực tiếp từ image (nên sửa code phải `--build`); không mở cổng PostgreSQL; thêm container `sos-care-web` (Caddy) lo HTTPS cho web và `api.<tên miền>`; Mosquitto dùng `mosquitto/prod` và mở cổng 8883 (TLS); ảnh upload nằm trong volume `sos-care-uploads`; đặt `NODE_OPTIONS` ép IPv4. Quy trình đưa bản mới lên: [TRIEN-KHAI-SERVER.md](TRIEN-KHAI-SERVER.md).
+
 ## 12. Kiểm thử
 
 | Loại | Cách chạy | Phạm vi |
 |------|-----------|---------|
-| Unit | `npm run test:unit` (dùng `node --test`) | 7 file: `facilityService`, `facilityRoute`, `chat`, `health`, `refreshToken`, `googleToken`, `mqttBridge` |
+| Unit | `npm run test:unit` (dùng `node --test`) | 7 file, 53 test: `facilityService`, `facilityRoute`, `chat`, `health`, `refreshToken`, `googleToken`, `mqttBridge` |
 | E2E | `npm run test:e2e` | `tests/e2e.js`, 64 ca, kiểm cả REST và Socket.IO |
 
 - **File test unit mới phải được thêm vào script `test:unit` trong `package.json`** (danh sách file được liệt kê cứng).
@@ -360,13 +366,13 @@ Nên nắm rõ để nói đúng khi trình bày, và để biết việc nào c
 
 | Hạn chế | Chi tiết |
 |---------|----------|
-| `DEVICE_TOKEN` đang để trống | Ai biết địa chỉ cũng gọi được 5 API thiết bị (`/api/sos`...) và tạo SOS giả. Cần điền token và cho firmware gửi `X-Device-Token` |
-| Chưa có HTTPS | Backend chạy HTTP thuần, cần reverse proxy (Nginx, Caddy...) khi đưa ra Internet |
+| `DEVICE_TOKEN` chỉ đặt trên server | Server thật đã đặt token nên REST của thiết bị cần `X-Device-Token`. Máy dev vẫn để trống: ai biết địa chỉ cũng gọi được `/api/sos`... nên đừng mở máy dev ra Internet. Nếu firmware sau này dùng REST thì phải gửi header |
+| HTTPS chỉ có trên server | Server dùng Caddy tự cấp HTTPS. Backend vẫn là HTTP thuần phía sau Caddy; bản dev (`localhost`, IP LAN) không có HTTPS và Android bật `usesCleartextTraffic` |
 | Chưa giới hạn số lần đăng nhập sai | Chưa có rate limit cho `/api/auth/login` |
-| Broker công cộng | Nếu `DEVICE_MQTT_URL` trỏ broker công cộng thì tin SOS đi qua mạng chung, chưa mã hoá |
+| Broker công cộng | Server thật dùng Mosquitto riêng (TLS, có mật khẩu). Chỉ khi `DEVICE_MQTT_URL` trỏ broker công cộng (demo) thì tin SOS đi qua mạng chung, chưa mã hoá |
 | Topic lệnh còi dùng chung | `esp32/sos/lenh` không phân theo thiết bị, lệnh `ON`/`OFF` tới mọi hộp đang nghe. Chưa có `deviceCode` trong topic |
 | MQTT chỉ xử lý SOS và vị trí | Té ngã và nhịp tim chỉ đi qua REST (`/api/events`, `/api/device/status`). Hộp SOS thật hiện **không phát hiện té ngã**, đừng nói quá khi trình bày |
 | Cache bệnh viện trong bộ nhớ | Mất khi khởi động lại, không chia sẻ giữa nhiều tiến trình |
 | API sức khoẻ chưa được app dùng | Có sẵn và có test, giao diện chưa nối |
 | Cảnh báo ra khỏi vùng an toàn (`geofence`) | Loại `geofence` có trong dữ liệu nhưng backend chưa tự sinh cảnh báo này, chỉ tạo thủ công được |
-| Tài liệu lệch code | `CLAUDE.md` còn ghi `.env.dev`, trong khi code nạp `.env.production` (xem mục 10) |
+| Chưa sao lưu | Chưa có `pg_dump` định kỳ, chưa sao lưu khoá SSH `.pem` |

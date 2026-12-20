@@ -23,8 +23,9 @@ Có **ba nhóm người/vật** tham gia:
 ```text
  ┌────────────┐   MQTT    ┌──────────────┐
  │ Hộp SOS    │ ────────► │ Broker MQTT  │
- │ (ESP32)    │ ◄──────── │ (HiveMQ)     │
- └────────────┘  lệnh còi └──────┬───────┘
+ │ (ESP32)    │ ◄──────── │ (Mosquitto,  │
+ └────────────┘  lệnh còi │  TLS 8883)   │
+                           └──────┬───────┘
                                  │
                                  ▼
                     ┌────────────────────────┐      ┌──────────────┐
@@ -70,6 +71,7 @@ Backend cũng nhận dữ liệu thiết bị qua REST (`POST /api/sos`, ...), d
 | Realtime | Socket.IO 4 | Có sẵn "phòng" và tự nối lại |
 | IoT | MQTT | Chuẩn phổ biến cho thiết bị |
 | Đóng gói | Docker Compose | Một lệnh chạy đủ database, broker, backend |
+| Chạy thật | AWS EC2 + Caddy | Web và API có HTTPS tự cấp, MQTT qua TLS, địa chỉ https://thanhtruc10.id.vn |
 | Bản đồ | flutter_map + OpenStreetMap | Không cần key Google Maps |
 | AI | API chuẩn OpenAI (đang dùng Groq) | Đổi nhà cung cấp chỉ cần sửa cấu hình |
 
@@ -196,14 +198,16 @@ Câu hỏi + 10 tin nhắn gần nhất + lời dặn vai trò → backend gọi
 - JWT có hạn ngắn, refresh token xoay vòng.
 - Mỗi tài khoản chỉ đọc được dữ liệu của mình và chỉ nhận cảnh báo trong phòng của mình.
 - Joi kiểm tra dữ liệu vào, Helmet thêm header an toàn.
+- Server thật dùng HTTPS (Caddy), MQTT có TLS và mật khẩu, phân quyền topic theo thiết bị (`acl`).
+- API REST của thiết bị cần `X-Device-Token` (đã đặt trên server).
 - Bí mật nằm trong `.env.production`, không đưa lên Git.
 
 **Chưa làm (nói thẳng nếu được hỏi):**
 
-- Đang dùng broker công cộng HiveMQ, người khác có thể đọc tọa độ hoặc gửi SOS giả.
-- `DEVICE_TOKEN` đang để trống nên API thiết bị qua REST chưa được kiểm tra.
-- Chưa có HTTPS, chưa giới hạn số lần đăng nhập sai.
+- Chưa giới hạn số lần đăng nhập sai, chưa giới hạn tần suất chatbot trên link công khai.
 - Mọi hộp nghe chung một topic lệnh còi.
+- Chưa sao lưu database định kỳ, chưa giám sát khi server dừng.
+- Máy dev để trống `DEVICE_TOKEN` và dùng HTTP thường (chỉ dùng trong mạng nhà).
 
 ## 9. Kịch bản trình bày (khoảng 5 phút)
 
@@ -213,7 +217,7 @@ Câu hỏi + 10 tin nhắn gần nhất + lời dặn vai trò → backend gọi
 | Kiến trúc tổng thể | 1 phút | Ba khối: thiết bị, backend, app; ba giao thức | Sơ đồ mục 2 |
 | Luồng SOS | 1 phút 30 | Đi theo 8 bước | Mục 7.1 |
 | Backend và database | 1 phút | Monolith phân module, 7 module, 10 bảng | Mục 4, 6 |
-| Bảo mật và kiểm thử | 30 giây | Bcrypt, JWT, phân quyền; 104 test tự động | Mục 8 |
+| Bảo mật và kiểm thử | 30 giây | Bcrypt, JWT, HTTPS, MQTT TLS; 114 test tự động | Mục 8 |
 | Hạn chế, hướng phát triển | 30 giây | Push notification, broker riêng, HTTPS | Bảng dưới |
 
 Sau đó demo.
@@ -254,21 +258,28 @@ Muốn tự thiết kế API, database và phân quyền, đồng thời nối �
 Đóng gói backend, database, broker để máy nào cũng chạy giống nhau bằng một lệnh.
 
 **Kiểm thử thế nào?**
-104 test tự động đều đạt: 51 unit test backend (`node --test`) và 53 test app (`flutter test`). Ngoài ra có kịch bản end-to-end và trang giả lập hộp SOS.
+114 test tự động đều đạt: 53 unit test backend (`node --test`) và 61 test app (`flutter test`). Ngoài ra có kịch bản end-to-end và trang giả lập hộp SOS.
 
 **Nhiều người dùng thì có chịu nổi không?**
 Chưa đo tải. Khi lớn hơn có thể chạy nhiều backend (Socket.IO cần thêm Redis adapter) và dọn bảng `locations` vì nó tăng nhanh.
 
 **Nếu làm tiếp sẽ làm gì?**
-Push notification, Mosquitto riêng có mật khẩu và TLS (mỗi thiết bị một topic), HTTPS và đưa lên máy chủ, sao lưu database, CI.
+Push notification, mỗi thiết bị một topic MQTT, sao lưu database và giám sát server, giới hạn tần suất đăng nhập và chatbot, CI.
 
 ## 11. Checklist trước khi demo
+
+**Cách 1: dùng server thật** (nên ưu tiên, không phụ thuộc laptop): mở https://thanhtruc10.id.vn, đăng nhập (server có cơ sở dữ liệu riêng, tài khoản ở máy dev không có sẵn), và kiểm tra https://api.thanhtruc10.id.vn/health thấy `status: ok`.
+
+**Cách 2: chạy ở máy dev:**
 
 1. Mở Docker Desktop, vào thư mục `backend`, chạy `npm run docker:up`.
 2. Mở `http://localhost:8081/health`, thấy `status: ok`.
 3. Nhấn F5 trong VS Code để chạy app, đăng nhập.
+
+Sau đó, cho cả hai cách:
+
 4. Kiểm tra người thân đã ghép đúng mã thiết bị (trùng `device_id` trên hộp).
 5. Bật hộp SOS (Wi-Fi 2.4 GHz), đợi app hiện đang kết nối.
 6. Bấm nút thử một lần **trước** giờ bảo vệ.
 
-**Phương án dự phòng** nếu hộp hoặc mạng lỗi: gửi SOS bằng lệnh PowerShell ở [KET-NOI-THIET-BI.md](KET-NOI-THIET-BI.md), mục 2. Nên quay sẵn video demo.
+**Phương án dự phòng** nếu hộp hoặc mạng lỗi: gửi SOS bằng lệnh PowerShell ở [KET-NOI-THIET-BI.md](KET-NOI-THIET-BI.md), mục 2. Nếu gửi lên server thật thì phải thêm header `X-Device-Token`. Nên quay sẵn video demo.

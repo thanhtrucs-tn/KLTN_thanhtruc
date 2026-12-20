@@ -12,7 +12,7 @@ Tài liệu tổng hợp mọi API của hệ thống. Nguồn thật là code t
 | Kiểu | Cách gửi | Dùng cho |
 |------|----------|----------|
 | JWT (người dùng) | Header `Authorization: Bearer <token>` (field `token` trong phản hồi đăng nhập) | Mọi API của app, trừ nhóm "không cần đăng nhập" |
-| Token thiết bị | Header `X-Device-Token: <DEVICE_TOKEN>` | 5 API của thiết bị. Nếu `DEVICE_TOKEN` trong `.env` để trống thì bỏ qua kiểm tra |
+| Token thiết bị | Header `X-Device-Token: <DEVICE_TOKEN>` | 5 API của thiết bị. Nếu `DEVICE_TOKEN` trong `.env.production` để trống thì bỏ qua kiểm tra. Server thật đã đặt token (thiếu header thì 401); máy dev để trống |
 
 Access token sống 30 phút. Refresh token sống 30 ngày (tick "Ghi nhớ đăng nhập") hoặc 1 ngày, và được xoay vòng mỗi lần đổi.
 
@@ -194,7 +194,7 @@ Quy tắc xử lý:
 | Dịch vụ | Dùng ở | Cấu hình |
 |---------|--------|----------|
 | Groq (chuẩn OpenAI-compatible) | Backend, chatbot | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` |
-| HiveMQ (broker MQTT công cộng) | Backend + ESP32 | `DEVICE_MQTT_URL` |
+| Mosquitto (broker MQTT của dự án, TLS cổng 8883 ở bản chạy thật) | Backend + ESP32 | `DEVICE_MQTT_URL`. HiveMQ công cộng chỉ dùng khi demo |
 | Google OAuth (`oauth2.googleapis.com/tokeninfo`) | Backend, kiểm tra `idToken` | `GOOGLE_CLIENT_ID` |
 | Overpass API (OpenStreetMap) | Backend, tìm cơ sở y tế | `OVERPASS_URL` (tuỳ chọn) |
 | Nominatim, Photon | App, tra địa chỉ | Viết sẵn trong `address_service.dart` |
