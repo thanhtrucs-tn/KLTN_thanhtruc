@@ -23,7 +23,7 @@ ESP32 (hộp SOS) ──MQTT──┐
                         ▼
 Thiết bị / giả lập ─REST─► Backend (Express + Socket.IO) ──► PostgreSQL
                         │        │
-                        │        └──► Groq (AI), Google (tokeninfo), Overpass (bệnh viện)
+                        │        └──► Groq (AI), Google (tokeninfo), Overpass / Nominatim (bệnh viện)
                         ▼
 App Flutter ◄──Socket.IO── (phòng user:<id>)
 App Flutter ──REST + JWT──► Backend
@@ -88,7 +88,7 @@ Trong từng route, chuỗi thường là: `authMiddleware` (hoặc `deviceAuthM
 
 - **`validate(schema, source)`**: kiểm tra `body` hoặc `query` bằng Joi, báo hết lỗi một lần (`abortEarly: false`), **bỏ field lạ** (`stripUnknown`), rồi thay dữ liệu gốc bằng bản đã làm sạch (đổi kiểu, thêm giá trị mặc định). Nhờ `stripUnknown` mà client không gửi lén được `role` khi đăng ký.
 - **`idParam`**: chỉ nhận số nguyên dương ≤ 2147483647, chặn `abc` ngay từ đầu để PostgreSQL không báo lỗi 500. Cũng nhờ vậy `req.params.id` luôn an toàn khi ghép vào tên file.
-- **`errorMiddleware`**: gom mọi lỗi về một dạng, xem mục 12.
+- **`errorMiddleware`**: gom mọi lỗi về một dạng, xem mục 9.
 
 ## 5. Xác thực và phiên đăng nhập
 
@@ -200,12 +200,12 @@ Năm API `/api/sos`, `/api/events`, `/api/location`, `/api/device/status`, `/api
 - Cột `read` trong JSON được lưu ở cột `is_read` trong DB, vì `read` trùng từ khoá SQL.
 
 ### 6.8 Tìm bệnh viện gần đó (`facilityService`)
-1. Gọi Overpass API (OpenStreetMap) bằng truy vấn tìm `amenity=hospital|clinic` và `healthcare=hospital|centre|clinic` quanh toạ độ, trong bán kính cho trước. Bệnh viện thường được vẽ là vùng (way) nên dùng `out center`.
-2. Chuẩn hoá: bỏ nơi không có tên, tính khoảng cách đường chim bay (công thức Haversine), ước tính thời gian đi xe máy (tốc độ 25 km/h, tối thiểu 1 phút), ghép địa chỉ từ tag `addr:*`, lấy số điện thoại và giờ mở cửa nếu có.
+1. Gọi Overpass API (OpenStreetMap), thử lần lượt 3 máy chủ, bằng truy vấn tìm `amenity=hospital|clinic` và `healthcare=hospital|centre|clinic` quanh toạ độ, trong bán kính cho trước. Bệnh viện thường được vẽ là vùng (way) nên dùng `out center`. Truy vấn không giới hạn số lượng, vì Overpass cắt theo id chứ không theo khoảng cách, dễ làm mất nơi gần nhất.
+2. Chuẩn hoá: bỏ nơi không có tên và nơi không giúp được khi cấp cứu (tiệm kính, nha khoa, thẩm mỹ, spa; cơ sở đa khoa hoặc ghi rõ có cấp cứu thì vẫn giữ), tính khoảng cách đường chim bay (công thức Haversine), ước tính thời gian đi xe máy (tốc độ 25 km/h, tối thiểu 1 phút), ghép địa chỉ từ tag `addr:*`, lấy số điện thoại và giờ mở cửa nếu có.
 3. `hasEmergency`: coi **bệnh viện là có cấp cứu**, trừ khi OSM ghi rõ `emergency=no`, vì dữ liệu OSM ở Việt Nam ít khi gắn `emergency=yes`.
 4. Bỏ trùng theo tên (giữ nơi gần hơn), sắp gần đến xa, tối đa 20.
 5. **Cache 24 giờ** theo khoá `lat,lng,radius` (toạ độ làm tròn 3 chữ số, khoảng 100 m). Lọc `emergencyOnly` làm **sau** khi lấy cache, nên một lần gọi Overpass dùng được cho cả hai chế độ.
-6. Timeout 15 giây. Lỗi mạng, 429 hoặc 504 từ Overpass đều trả 503 `Không lấy được danh sách cơ sở y tế`.
+6. Mỗi lần gọi chờ tối đa 4 giây; quá 8 giây thì không thử thêm máy chủ Overpass nào nữa. Overpass hỏng hết thì chuyển sang **Nominatim** (2 lần gọi, cách nhau 1,1 giây). Cả hai đều hỏng mới trả 503 `Không lấy được danh sách cơ sở y tế, vui lòng thử lại`. App chờ tối đa 15 giây nên không tăng các mốc này.
 
 Cache nằm trong bộ nhớ của tiến trình, nên khởi động lại server là mất.
 
@@ -292,7 +292,7 @@ Giá trị thật nằm trong file môi trường, xem hướng dẫn ở [CAU-H
 | MQTT | `DEVICE_MQTT_URL`, `MQTT_TOPIC_ALERT`, `MQTT_TOPIC_LOC`, `MQTT_TOPIC_CMD` | Trống `DEVICE_MQTT_URL` = tắt cầu nối |
 | Google | `GOOGLE_CLIENT_ID` | Không phải bí mật, không cần client secret |
 | AI | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL`, `AI_TIMEOUT_MS` | Mặc định Groq, `llama-3.3-70b-versatile`, 12000 ms |
-| Overpass | `OVERPASS_URL` | Tuỳ chọn |
+| Cơ sở y tế | `OVERPASS_URL` (nhiều địa chỉ cách nhau bằng dấu phẩy), `NOMINATIM_URL` | Tuỳ chọn |
 
 **Cần lưu ý:**
 - `config.js` **luôn nạp `.env.production`**, và các script npm cũng dùng `--env-file .env.production`. Còn `.env.dev` hiện chỉ là file mẫu (chú thích trong file ghi "chép thành `.env.dev`", nhưng code không đọc nó). `CLAUDE.md` đã sửa cho khớp; chú thích đầu `mosquitto.conf` và `.env.dev` đã đổi sang `.env.production`.
@@ -331,19 +331,19 @@ Giá trị thật nằm trong file môi trường, xem hướng dẫn ở [CAU-H
 
 ### 11.3 Mosquitto và phân quyền topic (`acl`)
 - User `backend`: đọc `esp32/#` và `$SYS/#` (healthcheck), chỉ ghi được `esp32/sos/lenh`.
-- User `SOS_BOX_01` (hộp SOS): chỉ ghi `esp32/sos/canhbao`, chỉ đọc `esp32/sos/lenh`. Muốn thêm hộp mới thì tạo user trong `passwd` và thêm một mục như vậy.
+- User `SOS_BOX_01` (hộp SOS): chỉ ghi `esp32/sos/canhbao` và `esp32/sos/vitri`, chỉ đọc `esp32/sos/lenh`. Muốn thêm hộp mới thì tạo user trong `passwd` và thêm một mục như vậy.
 
 ### 11.4 Trang giả lập nút SOS
 Mở `http://localhost:8081/simulator/` (file `public/simulator/index.html`), kết nối broker qua WebSocket để thử luồng SOS khi chưa có hộp thật.
 
 ### 11.5 Bản chạy thật (server AWS)
-Chạy `docker-compose.yml` chồng `docker-compose.prod.yml` (`npm run docker:prod:up`). Khác bản dev: không gắn `./src`, chạy `node` trực tiếp từ image (nên sửa code phải `--build`); không mở cổng PostgreSQL; thêm container `sos-care-web` (Caddy) lo HTTPS cho web và `api.<tên miền>`; Mosquitto dùng `mosquitto/prod` và mở cổng 8883 (TLS); ảnh upload nằm trong volume `sos-care-uploads`; đặt `NODE_OPTIONS` ép IPv4. Quy trình đưa bản mới lên: [TRIEN-KHAI-SERVER.md](TRIEN-KHAI-SERVER.md).
+Chạy `docker-compose.yml` chồng `docker-compose.prod.yml` (`npm run docker:prod:up`). Khác bản dev: không gắn `./src`, chạy `node` trực tiếp từ image (nên sửa code phải `--build`); không mở cổng PostgreSQL; thêm container `sos-care-web` (Caddy) lo HTTPS cho web và `api.<tên miền>` (phía trước còn có Cloudflare); Mosquitto dùng `mosquitto/prod` và mở cổng 8883 (TLS); ảnh upload nằm trong volume `sos-care-uploads`; đặt `NODE_OPTIONS` ép IPv4. Quy trình đưa bản mới lên: [TRIEN-KHAI-SERVER.md](TRIEN-KHAI-SERVER.md).
 
 ## 12. Kiểm thử
 
 | Loại | Cách chạy | Phạm vi |
 |------|-----------|---------|
-| Unit | `npm run test:unit` (dùng `node --test`) | 7 file, 53 test: `facilityService`, `facilityRoute`, `chat`, `health`, `refreshToken`, `googleToken`, `mqttBridge` |
+| Unit | `npm run test:unit` (dùng `node --test`) | 7 file, 56 test: `facilityService`, `facilityRoute`, `chat`, `health`, `refreshToken`, `googleToken`, `mqttBridge` |
 | E2E | `npm run test:e2e` | `tests/e2e.js`, 64 ca, kiểm cả REST và Socket.IO |
 
 - **File test unit mới phải được thêm vào script `test:unit` trong `package.json`** (danh sách file được liệt kê cứng).

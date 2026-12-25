@@ -17,7 +17,17 @@
 | [docs/markdown/SOS-Care-tai-lieu-he-thong.md](docs/markdown/SOS-Care-tai-lieu-he-thong.md), [TRINH-BAY-KIEN-TRUC.md](docs/markdown/TRINH-BAY-KIEN-TRUC.md) | Tổng quan hệ thống; bản để đọc trước khi bảo vệ |
 | [backend/README.md](backend/README.md) | Lệnh, API và cấu trúc của backend |
 
-Bản đang chạy thật: web https://thanhtruc10.id.vn, API https://api.thanhtruc10.id.vn, MQTT `mqtt.thanhtruc10.id.vn:8883` (TLS).
+## Bản đang chạy thật
+
+Chạy trên một máy AWS EC2 (Sydney) bằng Docker Compose, tên miền `thanhtruc10.id.vn`.
+
+| Thành phần | Địa chỉ | Đường đi |
+|---|---|---|
+| Web | https://thanhtruc10.id.vn | Cloudflare → Caddy trên EC2 → file Flutter web |
+| API và Socket.IO | https://api.thanhtruc10.id.vn (kiểm tra tại `/health`) | Cloudflare → Caddy trên EC2 → backend Node.js |
+| MQTT (hộp SOS) | `mqtt.thanhtruc10.id.vn:8883` (TLS) | Nối thẳng tới Mosquitto trên EC2, không qua Cloudflare |
+
+Cloudflare có lưu cache file tĩnh. Đưa bản web mới lên mà trang vẫn hiện bản cũ thì vào Cloudflare, chọn **Caching → Configuration → Purge Everything**, rồi tải lại trang bằng Ctrl + F5.
 
 ## Hệ thống gồm những gì
 
@@ -133,8 +143,8 @@ Quy trình đầy đủ (build web, chép backend, kiểm tra) nằm trong [docs
 | Lệnh | Chạy trong | Kiểm tra gì |
 |---|---|---|
 | `flutter analyze` | `frontend` | Lỗi và cảnh báo trong code Dart |
-| `flutter test` | `frontend` | Test giao diện, API client, quy ước thiết kế (61 test) |
-| `npm run test:unit` | `backend` | Test nghiệp vụ backend (53 test), không cần DB |
+| `flutter test` | `frontend` | Test giao diện, API client, quy ước thiết kế, tự mở cảnh báo SOS (72 test) |
+| `npm run test:unit` | `backend` | Test nghiệp vụ backend (56 test), không cần DB |
 | `npm run test:e2e` | `backend` | Test đầu-cuối, **chỉ chạy trên DB thử** (xem `backend/README.md`) |
 
 ## Đóng gói mã nguồn để nộp hoặc bàn giao

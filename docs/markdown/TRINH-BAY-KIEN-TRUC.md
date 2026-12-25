@@ -71,8 +71,8 @@ Backend cũng nhận dữ liệu thiết bị qua REST (`POST /api/sos`, ...), d
 | Realtime | Socket.IO 4 | Có sẵn "phòng" và tự nối lại |
 | IoT | MQTT | Chuẩn phổ biến cho thiết bị |
 | Đóng gói | Docker Compose | Một lệnh chạy đủ database, broker, backend |
-| Chạy thật | AWS EC2 + Caddy | Web và API có HTTPS tự cấp, MQTT qua TLS, địa chỉ https://thanhtruc10.id.vn |
-| Bản đồ | flutter_map + OpenStreetMap | Không cần key Google Maps |
+| Chạy thật | AWS EC2 + Caddy, Cloudflare đứng trước web và API | Web và API có HTTPS, MQTT qua TLS (nối thẳng tới EC2), địa chỉ https://thanhtruc10.id.vn |
+| Bản đồ | flutter_map, ảnh vệ tinh Esri hoặc MapTiler; dữ liệu cơ sở y tế và địa chỉ từ OpenStreetMap | Không cần key Google Maps |
 | AI | API chuẩn OpenAI (đang dùng Groq) | Đổi nhà cung cấp chỉ cần sửa cấu hình |
 
 ## 4. Kiến trúc backend
@@ -155,8 +155,8 @@ users ──┬──< relatives ──┬──< emergency_contacts
 4. Tìm thiết bị theo mã → người thân → tài khoản chăm sóc
 5. Lưu một dòng vào bảng alerts
 6. Socket.IO gửi "sos:alert" vào phòng user:<id>
-7. App hiện thông báo và mở màn khẩn cấp
-8. Người chăm sóc bấm "Đã xử lý" → backend gửi OFF → hộp tắt còi
+7. App hiện thông báo và mở màn khẩn cấp, dù đang ở tab nào
+8. Người chăm sóc bấm "Xác nhận đã nhận cảnh báo" → backend gửi OFF → hộp tắt còi
 ```
 
 Các tình huống backend đã tính tới:
@@ -217,8 +217,8 @@ Câu hỏi + 10 tin nhắn gần nhất + lời dặn vai trò → backend gọi
 | Kiến trúc tổng thể | 1 phút | Ba khối: thiết bị, backend, app; ba giao thức | Sơ đồ mục 2 |
 | Luồng SOS | 1 phút 30 | Đi theo 8 bước | Mục 7.1 |
 | Backend và database | 1 phút | Monolith phân module, 7 module, 10 bảng | Mục 4, 6 |
-| Bảo mật và kiểm thử | 30 giây | Bcrypt, JWT, HTTPS, MQTT TLS; 114 test tự động | Mục 8 |
-| Hạn chế, hướng phát triển | 30 giây | Push notification, broker riêng, HTTPS | Bảng dưới |
+| Bảo mật và kiểm thử | 30 giây | Bcrypt, JWT, HTTPS, MQTT TLS; 128 test tự động | Mục 8 |
+| Hạn chế, hướng phát triển | 30 giây | Push notification, topic MQTT riêng cho từng hộp, sao lưu và giám sát server, CI | Mục 8 (phần "Chưa làm") |
 
 Sau đó demo.
 
@@ -258,7 +258,7 @@ Muốn tự thiết kế API, database và phân quyền, đồng thời nối �
 Đóng gói backend, database, broker để máy nào cũng chạy giống nhau bằng một lệnh.
 
 **Kiểm thử thế nào?**
-114 test tự động đều đạt: 53 unit test backend (`node --test`) và 61 test app (`flutter test`). Ngoài ra có kịch bản end-to-end và trang giả lập hộp SOS.
+128 test tự động đều đạt: 56 unit test backend (`node --test`) và 72 test app (`flutter test`). Ngoài ra có kịch bản end-to-end và trang giả lập hộp SOS.
 
 **Nhiều người dùng thì có chịu nổi không?**
 Chưa đo tải. Khi lớn hơn có thể chạy nhiều backend (Socket.IO cần thêm Redis adapter) và dọn bảng `locations` vì nó tăng nhanh.

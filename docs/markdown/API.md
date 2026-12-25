@@ -137,7 +137,7 @@ Khi lỗi: `success: false`, `data: null`, `errors` chứa chi tiết (ví dụ 
 | `emergencyOnly` | Chỉ lấy nơi có cấp cứu | false |
 | `limit` | 1-20 | 10 |
 
-Dữ liệu lấy từ Overpass API (OpenStreetMap), nên không cần key.
+Dữ liệu lấy từ OpenStreetMap qua Overpass API (3 máy chủ), hỏng hết thì dùng Nominatim, nên không cần key. Cả hai nguồn đều hỏng thì trả 503. Kết quả đã bỏ nha khoa, tiệm kính, thẩm mỹ, spa và xếp từ gần đến xa.
 
 ### 3.5 Chatbot AI: `/api/chat` (mọi route cần đăng nhập)
 
@@ -196,7 +196,7 @@ Quy tắc xử lý:
 | Groq (chuẩn OpenAI-compatible) | Backend, chatbot | `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` |
 | Mosquitto (broker MQTT của dự án, TLS cổng 8883 ở bản chạy thật) | Backend + ESP32 | `DEVICE_MQTT_URL`. HiveMQ công cộng chỉ dùng khi demo |
 | Google OAuth (`oauth2.googleapis.com/tokeninfo`) | Backend, kiểm tra `idToken` | `GOOGLE_CLIENT_ID` |
-| Overpass API (OpenStreetMap) | Backend, tìm cơ sở y tế | `OVERPASS_URL` (tuỳ chọn) |
+| Overpass API (OpenStreetMap), dự phòng Nominatim | Backend, tìm cơ sở y tế | `OVERPASS_URL`, `NOMINATIM_URL` (tuỳ chọn) |
 | Nominatim, Photon | App, tra địa chỉ | Viết sẵn trong `address_service.dart` |
 | MapTiler | App, ảnh bản đồ và tìm địa chỉ | `MAPTILER_KEY` (`--dart-define`) |
 | Esri ArcGIS | App, ảnh vệ tinh | Viết sẵn trong `map_tiles.dart` |

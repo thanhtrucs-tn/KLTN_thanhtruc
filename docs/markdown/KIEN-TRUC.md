@@ -7,8 +7,8 @@
 3. Backend lưu một dòng vào bảng `alerts`.
 4. `backend/src/sockets/socketHandler.js` gửi sự kiện `sos:alert` vào phòng `user:<id>` của đúng tài khoản đó.
 5. App nhận ở `frontend/lib/services/realtime/device_event_service.dart`, đổi thành `AlertModel`, đưa vào `AppState` và hiện thông báo.
-6. Trang chủ thấy có cảnh báo khẩn cấp thì tự mở `alert_detail_screen.dart`.
-7. Người chăm sóc bấm "Đã xử lý", app gọi `PATCH /api/alerts/:id/acknowledge`.
+6. Khung app (`frontend/lib/app/main_shell.dart`) thấy có cảnh báo khẩn cấp thì tự mở `alert_detail_screen.dart`, dù người dùng đang ở tab nào.
+7. Người chăm sóc bấm "Xác nhận đã nhận cảnh báo", app gọi `PATCH /api/alerts/:id/acknowledge`.
 
 Thiết bị **chưa ghép** với người thân nào thì backend trả `delivered: false` và không tạo cảnh báo.
 

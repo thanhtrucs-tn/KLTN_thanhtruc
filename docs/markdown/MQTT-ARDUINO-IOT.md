@@ -171,6 +171,7 @@ void sendLocation(bool hasFix, double lat, double lng, int batteryPercent /* -1 
 }
 
 void setup() {
+  Serial.begin(115200);   // để xem log trong Serial Monitor
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);
 

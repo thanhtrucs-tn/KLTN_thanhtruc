@@ -1,7 +1,7 @@
 # SOS Care — Tài liệu tổng quan hệ thống
 
 > Hệ thống giúp người thân theo dõi người cao tuổi từ xa và nhận cảnh báo SOS. Khẩu hiệu: **Connected by Care.**
-> Tài liệu tổng hợp từ mã nguồn và file cấu hình trong repo (commit `bfbbae9`, cập nhật 17/12/2026).
+> Tài liệu tổng hợp từ mã nguồn và file cấu hình trong repo (commit `42a2a3b`, cập nhật 26/12/2026).
 > Mục đánh dấu **[cần xác nhận]** là phần chưa kiểm chứng được trên thiết bị hoặc môi trường thật.
 
 ## Mục lục
@@ -36,16 +36,16 @@ Người cao tuổi ở nhà một mình có thể té ngã hoặc cần cấp c
 
 | Hạng mục | Số lượng |
 |---|---|
-| Mã app Flutter (`frontend/lib`) | 135 file Dart, khoảng 24.400 dòng |
-| Mã backend (`backend/src`) | 55 file JavaScript, khoảng 3.740 dòng |
-| Mã kiểm thử | 18 file |
+| Mã app Flutter (`frontend/lib`) | 136 file Dart, khoảng 24.600 dòng |
+| Mã backend (`backend/src`) | 55 file JavaScript, khoảng 3.760 dòng |
+| Mã kiểm thử | 21 file |
 | Màn hình trong app (file `*_screen.dart`) | 26 |
 | Nhóm chức năng trong app (`features/`) | 11 |
 | Module backend | 7 |
 | API REST | 32 endpoint |
 | Bảng dữ liệu | 10 (11 file migration) |
-| Test tự động chạy không cần server | 114 (53 backend, 61 app) |
-| Lịch sử Git | 43 commit, từ 02/06/2026 đến 17/12/2026 |
+| Test tự động chạy không cần server | 128 (56 backend, 72 app) |
+| Lịch sử Git | 45 commit, từ 02/06/2026 đến 26/12/2026 |
 
 ## 2. Người dùng và chức năng
 
@@ -85,6 +85,7 @@ App có 5 tab: **Trang chủ, Bản đồ, Sức khỏe, Lịch sử, Cài đặ
    │ MQTT   │ HTTP (REST,                              ▲   │
    │ (TLS)  │ cần X-Device-Token)    Socket.IO (đẩy    │   │ REST + JWT (HTTPS)
    ▼        ▼                        cảnh báo realtime)│   ▼
+ (REST và Socket.IO đi qua Cloudflare; MQTT nối thẳng tới server)
  ┌───────────────── Server AWS EC2 (Docker Compose) ───────────────┐
  │ caddy (80/443, HTTPS) ──► backend (Node.js, 8081) ──► PostgreSQL 16 │
  │ mosquitto (8883 TLS công khai, 1883 chỉ trong mạng Docker)       │
@@ -234,8 +235,8 @@ Quy tắc khi xóa:
 
 ```
 Bấm nút → MQTT hoặc POST /api/sos → tìm thiết bị theo mã → tìm người thân và tài khoản
-   → lưu alerts → Socket.IO "sos:alert" → app hiện thông báo và mở màn khẩn cấp
-   → người chăm sóc bấm "Đã xử lý" → PATCH /api/alerts/:id/acknowledge → backend gửi lệnh tắt còi
+   → lưu alerts → Socket.IO "sos:alert" → app hiện thông báo và mở màn khẩn cấp (ở bất kỳ tab nào)
+   → người chăm sóc bấm "Xác nhận đã nhận cảnh báo" → PATCH /api/alerts/:id/acknowledge → backend gửi lệnh tắt còi
 ```
 
 Thiết bị chưa ghép với ai thì không tạo cảnh báo.
@@ -255,7 +256,7 @@ Thiết bị chưa ghép với ai thì không tạo cảnh báo.
 
 **Pin yếu:** app báo khi pin từ 20% trở xuống.
 
-**Tìm cơ sở y tế:** trả tối đa 20 nơi, gần nhất trước. Khoảng cách tính theo đường chim bay, thời gian ước tính với vận tốc 25 km/h.
+**Tìm cơ sở y tế:** trả tối đa 20 nơi, gần nhất trước, đã bỏ nha khoa, tiệm kính, thẩm mỹ, spa. SOS không có GPS thì app tìm quanh vị trí cuối cùng đã biết, không có nữa thì quanh nhà, và ghi rõ khoảng cách tính từ đâu. Khoảng cách tính theo đường chim bay, thời gian ước tính với vận tốc 25 km/h.
 
 **Trợ lý AI:** câu hỏi + tối đa 10 tin nhắn gần nhất → gọi AI → lưu lịch sử. Câu trả lời bị cắt ngang thì hỏi lại một lần. AI **không đọc dữ liệu người thân**, chỉ trả lời kiến thức chung, không chẩn đoán, không kê đơn.
 
@@ -294,7 +295,8 @@ Có hai môi trường tách biệt, không chia sẻ dữ liệu:
 | Máy | AWS EC2 `t3.micro`, Ubuntu 24.04, vùng Sydney, Elastic IP | Máy cá nhân |
 | Compose | `docker-compose.yml` + `docker-compose.prod.yml` | `docker-compose.yml` |
 | Mã chạy | Nằm trong image (sửa phải `--build`) | Gắn `./src`, nodemon tự chạy lại |
-| HTTPS | Caddy tự cấp (Let's Encrypt) | Không |
+| DNS và proxy | Cloudflare (web và API đi qua proxy, `mqtt` trỏ thẳng về server) | Không |
+| HTTPS | Có. Caddy trên server tự cấp chứng chỉ (Let's Encrypt), Cloudflare đứng phía trước | Không |
 | Cơ sở dữ liệu | Riêng, không mở cổng ra ngoài | Riêng, mở `127.0.0.1:<DB_PORT>` |
 
 Các service trên server:
@@ -307,6 +309,7 @@ Các service trên server:
 | caddy (`caddy:2-alpine`) | `sos-care-web` | 80, 443 | `./web` (bản web Flutter), volume `sos-care-caddy-data` |
 
 - Postgres, mosquitto và backend có **healthcheck**; backend chỉ khởi động khi database sẵn sàng.
+- Cloudflare có cache file tĩnh, nên sau khi đưa bản web mới lên phải xoá cache Cloudflare.
 - Server không có git: mã được đưa lên bằng `scp`. Quy trình và lệnh kiểm tra: [TRIEN-KHAI-SERVER.md](TRIEN-KHAI-SERVER.md).
 - Docker trên server không có IPv6, nên backend chạy với `NODE_OPTIONS=--dns-result-order=ipv4first --no-network-family-autoselection`.
 - Điện thoại ở máy dev gọi backend qua IP LAN của máy tính, truyền bằng `--dart-define=API_URL=...`. Dùng server thật thì đặt `API_URL=https://api.thanhtruc10.id.vn`.
@@ -332,13 +335,13 @@ Hướng bổ sung: GitHub Actions chạy ba lệnh kiểm tra ở trên mỗi k
 
 | Loại | Công cụ | Số lượng | Kết quả |
 |---|---|---|---|
-| Unit test backend | `node --test` | 53 | 53 đạt |
-| Unit / widget test app | `flutter test` | 61 | 61 đạt |
-| Phân tích tĩnh app | `flutter analyze` | — | Không có lỗi (17/12/2026) |
+| Unit test backend | `node --test` | 56 | 56 đạt |
+| Unit / widget test app | `flutter test` | 72 | 72 đạt |
+| Phân tích tĩnh app | `flutter analyze` | — | Không có lỗi (26/12/2026) |
 | End-to-end API và Socket.IO | `npm run test:e2e` | 64 ca trong `tests/e2e.js` | **Chưa chạy lại khi lập tài liệu** (cần database thử) |
 
 - Backend kiểm thử: tìm cơ sở y tế, chat, thống kê sức khỏe, refresh token, đăng nhập Google, cầu nối MQTT.
-- App kiểm thử: quy ước thiết kế (màu, icon), API người thân, làm mới phiên, đọc QR, tour hướng dẫn, Sổ tay, hộp thoại còi từ xa, một số giao diện.
+- App kiểm thử: quy ước thiết kế (màu, icon), API người thân, làm mới phiên, đọc QR, tour hướng dẫn, Sổ tay, hộp thoại còi từ xa, tự mở cảnh báo SOS, cơ sở y tế gần nhất khi SOS không có GPS, giữ tab và kéo để làm mới, một số giao diện.
 - Có trang giả lập hộp SOS tại `http://localhost:8081/simulator/` (chỉ máy dev, dùng Mosquitto cục bộ).
 
 ## 12. Vận hành và xử lý sự cố
@@ -352,6 +355,7 @@ Hướng bổ sung: GitHub Actions chạy ba lệnh kiểm tra ở trên mỗi k
 | Không nhận được cảnh báo | Mã thiết bị trong app trùng `device_id` chưa; app có đang chạy không |
 | Hộp SOS không kết nối | `DEVICE_MQTT_URL`, tên topic; ESP32 chỉ dùng Wi-Fi 2.4 GHz |
 | Container MQTT thoát ngay | Chạy `npm run mqtt:setup` |
+| Web vẫn hiện bản cũ sau khi đưa bản mới lên | Xoá cache Cloudflare (Purge Everything), rồi Ctrl + F5 |
 | Trợ lý AI báo lỗi | Kiểm tra `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` |
 | Nút Google báo chưa cấu hình | Xem `CAU-HINH.md` mục 3 |
 

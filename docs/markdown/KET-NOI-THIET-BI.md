@@ -94,7 +94,8 @@ Mã thiết bị của người thân trong app phải trùng `device_id` (ví d
 **Máy dev** (`backend/mosquitto/config/`):
 
 - Cổng `1883` (TCP) và `9001` (WebSocket), không cho đăng nhập ẩn danh. Tài khoản tạo bằng `npm run mqtt:setup`.
-- Phân quyền topic ở `backend/mosquitto/config/acl`. Muốn dùng phải thêm quyền ghi `esp32/sos/vitri` cho thiết bị, và cho cầu nối đăng nhập bằng tài khoản `backend` (hiện cầu nối chỉ nhận địa chỉ trong `DEVICE_MQTT_URL`, ví dụ `mqtt://backend:<mật khẩu>@mosquitto:1883`).
+- Phân quyền topic ở `backend/mosquitto/config/acl`, giống bản trên server: `SOS_BOX_01` được ghi `canhbao`, `vitri` và đọc `lenh`.
+- Muốn cầu nối của backend dùng broker này thì đặt tài khoản `backend` ngay trong `DEVICE_MQTT_URL`, ví dụ `mqtt://backend:<mật khẩu>@mosquitto:1883`.
 - Trang giả lập hộp SOS dùng broker này: `http://localhost:8081/simulator/` (chỉ máy dev).
 
 ### Hạn chế còn lại

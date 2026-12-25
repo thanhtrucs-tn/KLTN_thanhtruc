@@ -6,14 +6,14 @@ Tài liệu cho người và cho Claude Code trong VS Code. **Không chứa mậ
 
 | Thành phần | Chạy ở đâu | Địa chỉ |
 |---|---|---|
-| Web (Flutter web, file tĩnh) | Caddy trên EC2 | https://thanhtruc10.id.vn (và www) |
-| Backend API + Socket.IO | Container `sos-care-api` | https://api.thanhtruc10.id.vn |
+| Web (Flutter web, file tĩnh) | Caddy trên EC2, sau Cloudflare | https://thanhtruc10.id.vn (và www) |
+| Backend API + Socket.IO | Container `sos-care-api`, sau Cloudflare và Caddy | https://api.thanhtruc10.id.vn |
 | PostgreSQL 16 | Container `sos-care-db` | chỉ trong mạng Docker |
 | MQTT (Mosquitto) | Container `sos-care-mqtt` | `mqtt.thanhtruc10.id.vn:8883` (TLS), cổng 1883 chỉ nội bộ Docker |
 | Hộp SOS ESP32 `SOS_BOX_01` | Ở nhà, nối thẳng vào broker trên | sketch ngoài repo |
 
 - Máy chủ: AWS EC2 `soscare-api`, Ubuntu 24.04, t3.micro, vùng **Sydney (ap-southeast-2)**, Elastic IP `13.239.90.75`. Gói miễn phí tính theo tín dụng (100 USD, hết hạn 17/06/2027). **Không bấm Nâng cấp (Upgrade).**
-- Tên miền `thanhtruc10.id.vn` ở PA Việt Nam. Bản ghi A: `@`, `www`, `api`, `mqtt` trỏ về IP trên.
+- Tên miền `thanhtruc10.id.vn` mua ở PA Việt Nam, DNS quản lý ở **Cloudflare** (sửa bản ghi thì vào Cloudflare). `@`, `www`, `api` đi qua proxy Cloudflare rồi mới tới EC2. `mqtt` phải để **DNS only** (trỏ thẳng IP trên), vì proxy của Cloudflare không chuyển tiếp cổng 8883.
 - SSH: `ssh -i $HOME\.ssh\soscare-key.pem ubuntu@13.239.90.75`. Security Group mở: 80, 443, 8883 (mọi nơi) và 22 (chỉ IP nhà).
 - Thư mục dự án trên server: `~/backend` (chứa `docker-compose.yml`, `docker-compose.prod.yml`, `.env.production`, `web/`, `deploy/`, `mosquitto/prod/`). Server **không có git**: mã được đưa lên bằng `scp`/`tar`.
 
@@ -42,7 +42,9 @@ tar -czf web.tgz -C build\web .
 scp -i $key web.tgz ubuntu@<ip>:~/
 ssh -i $key ubuntu@<ip> "cd ~/backend && rm -rf web/* && tar -xzf ~/web.tgz -C web && rm ~/web.tgz && ls -l web/main.dart.js"
 ```
-Sau đó xoá cache trình duyệt (F12 > Application > Clear site data, hoặc Ctrl+Shift+R hai lần), vì service worker của Flutter giữ bản cũ.
+Sau đó xoá cache theo thứ tự:
+1. **Cloudflare:** chọn tên miền, vào Caching → Configuration → Purge Everything. Bỏ qua bước này thì Cloudflare có thể vẫn trả `main.dart.js` bản cũ dù server đã có bản mới.
+2. **Trình duyệt** (F12 > Application > Clear site data, hoặc Ctrl+Shift+R hai lần), vì service worker của Flutter giữ bản cũ.
 Thiếu `--dart-define=API_URL` thì app gọi nhầm `localhost`.
 
 ### 4.2 Sửa backend
@@ -78,7 +80,7 @@ ssh -i $key ubuntu@<ip> "cd ~/backend && docker compose -f docker-compose.yml -f
 `sos-care-api`, `sos-care-db`, `sos-care-mqtt` phải `healthy`. Thêm:
 - `https://api.thanhtruc10.id.vn/health` trả `{"success":true,...}`.
 - Log backend: `docker logs sos-care-api --tail 30` (có dòng `MQTT: đã nối mqtt://***@mosquitto:1883`).
-- Mở web, Ctrl+F5, thử đúng tính năng vừa sửa.
+- Mở web, Ctrl+F5, thử đúng tính năng vừa sửa. Vẫn thấy bản cũ thì xoá cache Cloudflare (mục 4.1).
 
 ## 7. Bí mật nằm ở đâu (không có giá trị ở đây)
 `.env.production` trên server (`DB_PASSWORD`, `JWT_SECRET`, `MQTT_PASSWORD`, `DEVICE_TOKEN`, `AI_API_KEY`...), `mosquitto/prod/passwd` và `certs/` trên server, khóa SSH `.pem` ở máy lùn, mật khẩu `SOS_BOX_01` trong sketch Arduino.

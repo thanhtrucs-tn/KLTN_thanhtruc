@@ -10,7 +10,7 @@ Backend đọc `backend/.env.production`. Danh sách biến cần khai báo kèm
 | `MQTT_*` (trừ các biến dưới) | Có khi chạy Docker | Broker Mosquitto không khởi động |
 | `DEVICE_MQTT_URL`, `MQTT_TOPIC_*` | Không | Thiếu `DEVICE_MQTT_URL` thì backend không nhận tin từ ESP32 |
 | `GOOGLE_CLIENT_ID` | Không | Đăng nhập Google tắt |
-| `OVERPASS_URL` | Không | Dùng máy chủ Overpass mặc định |
+| `OVERPASS_URL`, `NOMINATIM_URL` | Không | Dùng 3 máy chủ Overpass và máy chủ Nominatim mặc định |
 | `DEVICE_TOKEN` | Không | Không kiểm tra các API REST của thiết bị (server thật đã đặt, máy dev để trống) |
 | `AI_*` | Không | Riêng trợ lý AI báo lỗi 503 |
 
@@ -69,4 +69,4 @@ Khi backend chạy trong Docker mà dùng Ollama trên máy thật thì thay `lo
 
 ## 6. Tìm cơ sở y tế
 
-Dữ liệu từ OpenStreetMap qua Overpass API, không cần key. Mạng chặn máy chủ mặc định thì đặt `OVERPASS_URL` trong file môi trường.
+Dữ liệu từ OpenStreetMap, không cần key. Backend thử lần lượt 3 máy chủ Overpass, hỏng hết thì dùng Nominatim. Mạng chặn các máy chủ mặc định thì đặt `OVERPASS_URL` (nhiều địa chỉ cách nhau bằng dấu phẩy) hoặc `NOMINATIM_URL` trong file môi trường.
