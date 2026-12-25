@@ -13,6 +13,9 @@ class AlertModel {
   final double latitude;
   final double longitude;
 
+  /// Cảnh báo có kèm tọa độ thật không ((0, 0) = thiết bị chưa bắt được GPS).
+  bool get hasLocation => !(latitude == 0 && longitude == 0);
+
   AlertModel({
     required this.id,
     required this.elderlyId,

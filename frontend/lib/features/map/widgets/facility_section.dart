@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../utils/facility_origin.dart';
 import '../utils/map_format.dart';
 import '../../../core/models/facility_model.dart';
 import '../../../theme/app_icons.dart';
@@ -6,6 +7,7 @@ import '../../../theme/app_colors.dart';
 import '../../../ui/common/app_icon.dart';
 
 class FacilitySection extends StatelessWidget {
+  final FacilityOrigin? origin;
   final List<FacilityModel> facilities;
   final int totalCount;
   final bool loading;
@@ -21,6 +23,7 @@ class FacilitySection extends StatelessWidget {
 
   const FacilitySection({
     super.key,
+    this.origin,
     required this.facilities,
     this.totalCount = 0,
     this.loading = false,
@@ -65,7 +68,9 @@ class FacilitySection extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    MapFormat.tr('mapFacilitiesSubtitle'),
+                    MapFormat.tr(
+                      origin?.subtitleKey ?? 'mapFacilitiesSubtitle',
+                    ),
                     style: TextStyle(fontSize: 11.5, color: muted),
                   ),
                 ],
@@ -115,7 +120,13 @@ class FacilitySection extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 8),
-        if (loading)
+        if (origin != null && origin!.point == null)
+          _FacilityMessage(
+            icon: AppIcons.hospital,
+            text: MapFormat.tr('mapFacilityNoOrigin'),
+            muted: textColor,
+          )
+        else if (loading)
           _FacilityMessage(
             icon: null,
             text: MapFormat.tr('mapFacilityLoading'),

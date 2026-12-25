@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'location_address_text.dart';
+import '../utils/facility_origin.dart';
 import '../utils/map_format.dart';
 import '../../../core/models/alert_model.dart';
 import '../../../core/models/elderly_model.dart';
@@ -17,6 +18,7 @@ import 'facility_section.dart';
 class MapInfoSheet extends StatelessWidget {
   final ElderlyModel elderly;
   final AlertModel? alert;
+  final FacilityOrigin? facilityOrigin;
   final List<FacilityModel> facilities;
   final int facilitiesTotalCount;
   final bool facilitiesLoading;
@@ -32,6 +34,7 @@ class MapInfoSheet extends StatelessWidget {
     super.key,
     required this.elderly,
     this.alert,
+    this.facilityOrigin,
     this.facilities = const [],
     this.facilitiesTotalCount = 0,
     this.facilitiesLoading = false,
@@ -46,8 +49,11 @@ class MapInfoSheet extends StatelessWidget {
 
   bool get _sos => alert != null;
 
+  /// Cảnh báo có tọa độ thật; không có thì chỉ biết vị trí cuối cùng.
+  bool get _hasIncident => alert?.hasLocation ?? false;
+
   LatLng? get _point {
-    if (alert != null) return LatLng(alert!.latitude, alert!.longitude);
+    if (_hasIncident) return LatLng(alert!.latitude, alert!.longitude);
     return elderly.hasLocation
         ? LatLng(elderly.latitude, elderly.longitude)
         : null;
@@ -174,9 +180,9 @@ class MapInfoSheet extends StatelessWidget {
     final offline = elderly.isOffline && !_sos;
 
     final String label;
-    if (_sos) {
+    if (_hasIncident) {
       label = MapFormat.tr('mapIncidentLocation');
-    } else if (offline) {
+    } else if (offline || _sos) {
       label = MapFormat.tr('mapLastLocation');
     } else {
       label = MapFormat.tr('mapCurrentLocation');
@@ -252,15 +258,18 @@ class MapInfoSheet extends StatelessWidget {
                   spacing: 14,
                   runSpacing: 4,
                   children: [
-                    _Meta(
-                      icon: AppIcons.time,
-                      color: muted,
-                      text: offline
-                          ? MapFormat.lastSeen(elderly.lastUpdated)
-                          : MapFormat.updatedAgo(
-                              _sos ? alert!.time : elderly.lastUpdated,
-                            ),
-                    ),
+                    // SOS không GPS: không biết giờ của riêng tọa độ này
+                    // (lastUpdated tính cả tin trạng thái) nên không ghi giờ.
+                    if (!_sos || _hasIncident)
+                      _Meta(
+                        icon: AppIcons.time,
+                        color: muted,
+                        text: offline
+                            ? MapFormat.lastSeen(elderly.lastUpdated)
+                            : MapFormat.updatedAgo(
+                                _sos ? alert!.time : elderly.lastUpdated,
+                              ),
+                      ),
                     if (!_sos &&
                         elderly.accuracy != null &&
                         elderly.accuracy! > 0)
@@ -310,6 +319,7 @@ class MapInfoSheet extends StatelessWidget {
             if (_sos) ...[
               const SizedBox(height: 16),
               FacilitySection(
+                origin: facilityOrigin,
                 facilities: facilities,
                 totalCount: facilitiesTotalCount,
                 loading: facilitiesLoading,

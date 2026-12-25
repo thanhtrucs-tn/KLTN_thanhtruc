@@ -84,7 +84,9 @@ class _SosMapState extends State<SosMap> {
     for (final f in widget.facilities.take(5)) LatLng(f.latitude, f.longitude),
   ];
 
-  bool get _shouldFit => _sos && _fitPoints.length > 1;
+  /// SOS không GPS vẫn có [widget.facilities] nên cũng phải thu đủ vào khung.
+  bool get _shouldFit =>
+      (_sos || widget.facilities.isNotEmpty) && _fitPoints.length > 1;
 
   String get _facilitySignature =>
       widget.facilities.take(5).map((f) => f.id).join(',');

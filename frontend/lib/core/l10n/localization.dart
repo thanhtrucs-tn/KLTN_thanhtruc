@@ -385,6 +385,12 @@ class Localization {
       'mapSosSubtitle': 'Lúc {t}',
       'mapFacilitiesTitle': 'Cơ sở y tế gần nhất',
       'mapFacilitiesSubtitle': 'Tính từ vị trí sự cố',
+      'mapFacilitiesFromLastKnown':
+          'SOS chưa có GPS. Tính từ vị trí cuối cùng đã biết, có thể đã cũ',
+      'mapFacilitiesFromHome': 'SOS chưa có GPS. Tính từ nhà',
+      'mapFacilitiesNoGps': 'SOS chưa có GPS',
+      'mapFacilityNoOrigin':
+          'Chưa biết vị trí nên chưa tìm được cơ sở y tế. Danh sách sẽ tự hiện khi thiết bị có GPS.',
       'mapFacilitiesCount': '{n} trong {r} km',
       'mapFacilitiesAll': 'Tất cả',
       'mapFacilitiesEmergency': 'Có cấp cứu',
@@ -814,6 +820,12 @@ class Localization {
       'mapSosSubtitle': 'At {t}',
       'mapFacilitiesTitle': 'Nearby medical facilities',
       'mapFacilitiesSubtitle': 'From the incident location',
+      'mapFacilitiesFromLastKnown':
+          'SOS has no GPS. From the last known location, may be outdated',
+      'mapFacilitiesFromHome': 'SOS has no GPS. From home',
+      'mapFacilitiesNoGps': 'SOS has no GPS',
+      'mapFacilityNoOrigin':
+          'Location unknown, so facilities cannot be searched yet. The list appears once the device has GPS.',
       'mapFacilitiesCount': '{n} within {r} km',
       'mapFacilitiesAll': 'All',
       'mapFacilitiesEmergency': 'Emergency',

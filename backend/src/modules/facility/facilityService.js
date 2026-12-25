@@ -49,13 +49,15 @@ function etaMinutes(meters) {
 // - nwr = node/way/relation: bệnh viện thường được vẽ là một vùng (way), không phải một điểm.
 // - amenity=hospital|clinic: bệnh viện, phòng khám; healthcare=centre: trạm y tế phường.
 // - "out center tags": với vùng thì trả về điểm giữa, kèm toàn bộ tag (tên, số điện thoại...).
+//   Không ghi giới hạn số lượng: Overpass cắt theo id chứ không theo khoảng cách, giới hạn sẽ
+//   làm mất nơi gần nhất ở khu đông cơ sở y tế. Xếp gần → xa xong mới cắt (findNearby).
 function buildQuery(lat, lng, radius) {
   return `[out:json][timeout:5];
 (
   nwr["amenity"~"^(hospital|clinic)$"](around:${radius},${lat},${lng});
   nwr["healthcare"~"^(hospital|centre|clinic)$"](around:${radius},${lat},${lng});
 );
-out center tags ${MAX_RESULTS * 3};`;
+out center tags;`;
 }
 
 // Ghép địa chỉ từ các tag addr:* (nhiều nơi trên OSM không có, khi đó trả null).
@@ -66,12 +68,31 @@ function buildAddress(tags) {
   return parts.length ? parts.join(', ') : null;
 }
 
+// Nơi không giúp được khi cấp cứu nhưng trên OSM hay bị gắn nhãn phòng khám/bệnh viện.
+const NON_MEDICAL_NAME = /eye ?wear|optical|mắt kính|kính mắt|kính thuốc|nha khoa|dental|th[ẩấ]m mỹ|(?<!\p{L})spa(?!\p{L})|skin ?clinic|kinh lạc/iu;
+const NON_EMERGENCY_SPECIALITIES = new Set([
+  'dentist', 'dentistry', 'orthodontics', 'plastic_surgery', 'dermatology', 'optometry',
+]);
+
+// true nếu là tiệm kính, nha khoa, thẩm mỹ, spa... Ghi rõ có cấp cứu, hoặc là cơ sở đa khoa, thì luôn giữ.
+function isNonEmergencyPlace(tags, name) {
+  if (tags.emergency === 'yes') return false;
+  if (['optometrist', 'dentist'].includes(tags.healthcare) || tags.amenity === 'dentist') return true;
+  const normalized = name.normalize('NFC');
+  if (/đa khoa/iu.test(normalized)) return false;
+  if (NON_MEDICAL_NAME.test(normalized)) return true;
+  const specialities = (tags['healthcare:speciality'] || '')
+    .split(';').map((s) => s.trim()).filter(Boolean);
+  return specialities.length > 0 && specialities.every((s) => NON_EMERGENCY_SPECIALITIES.has(s));
+}
+
 // Một phần tử OSM → object gọn cho app (camelCase). Trả null nếu không dùng được.
 function toFacility(el, originLat, originLng) {
   const tags = el.tags || {};
   // Không có tên thì người dùng không biết đó là đâu → bỏ.
   const name = tags['name:vi'] || tags.name;
   if (!name) return null;
+  if (isNonEmergencyPlace(tags, name)) return null;
 
   // node có lat/lon trực tiếp; way/relation có điểm giữa trong "center".
   const latitude = el.lat ?? el.center?.lat;

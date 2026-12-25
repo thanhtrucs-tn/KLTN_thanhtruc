@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../core/models/alert_model.dart';
 import '../../theme/app_colors.dart';
 import '../../core/state/app_state.dart';
 import '../../core/l10n/localization.dart';
 import '../../ui/common/motion.dart';
 import '../relatives/widgets/relative_picker.dart';
 import '../../ui/layout/soft_background.dart';
-import '../alerts/alert_detail_screen.dart';
 import '../onboarding/tour_keys.dart';
 import 'utils/home_format.dart';
 import 'widgets/home_header.dart';
@@ -29,60 +27,12 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String? _pushedAlertId;
-
-  /// Tự động mở màn hình báo động SOS khi có cảnh báo đang hoạt động.
-  /// _pushedAlertId được set NGAY TRƯỚC addPostFrameCallback để chặn các lần build()
-  /// liên tiếp đăng ký callback nhiều lần.
-  void _maybeShowActiveAlert(AppState state, AlertModel? activeAlert) {
-    if (activeAlert == null || _pushedAlertId == activeAlert.id) return;
-    _pushedAlertId = activeAlert.id;
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (!mounted) return;
-      final navigator = Navigator.of(context);
-      // Chỉ push khi Navigator còn root (không bị dispose giữa lúc user logout).
-      if (!navigator.mounted) return;
-      final modalRoute = ModalRoute.of(context);
-      final isCurrentHome =
-          modalRoute is PageRoute &&
-          modalRoute.settings.name != null &&
-          (modalRoute.settings.name == '/' ||
-              modalRoute.settings.name == '/home');
-      if (!isCurrentHome) {
-        // Không tự động acknowledge khi user đang ở màn hình khác;
-        // alert sẽ được đẩy khi user quay lại Home.
-        _pushedAlertId = null;
-        return;
-      }
-      // Tránh push chồng nếu route /alert-detail đã có trên stack
-      // (ví dụ: user back xong, alert chưa kịp clear).
-      final alreadyOnAlert =
-          navigator.widget.initialRoute == '/alert-detail' ||
-          ModalRoute.of(context)?.settings.name == '/alert-detail';
-      if (alreadyOnAlert) {
-        _pushedAlertId = null;
-        return;
-      }
-      await navigator.push(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: '/alert-detail'),
-          builder: (_) => AlertDetailScreen(alert: activeAlert),
-        ),
-      );
-      if (!mounted) return;
-      _pushedAlertId = null;
-      // Đóng màn hình khẩn cấp chỉ tính là đã đọc, không tự xác nhận xử lý.
-      state.dismissAlert(activeAlert.id);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final state = AppState();
     return AnimatedBuilder(
       animation: state,
       builder: (context, _) {
-        _maybeShowActiveAlert(state, state.activeAlert);
         final isDark = Theme.of(context).brightness == Brightness.dark;
         final ink = isDark ? AppColors.white : AppColors.softInk;
         final muted = isDark ? AppColors.ink400 : AppColors.softInkMuted;

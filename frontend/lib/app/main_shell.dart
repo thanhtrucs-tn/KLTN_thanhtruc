@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import '../core/models/alert_model.dart';
 import '../core/state/app_state.dart';
 import 'sos_bottom_nav.dart';
 import '../features/home/home_screen.dart';
 import 'relative_tab.dart';
+import '../features/alerts/alert_detail_screen.dart';
 import '../features/alerts/alerts_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/chat/widgets/ai_chat_fab.dart';
@@ -71,6 +73,31 @@ class _MainShellState extends State<MainShell> {
     super.dispose();
   }
 
+  String? _pushedAlertId;
+
+  /// Tự mở màn cảnh báo khẩn cấp khi có SOS. Đặt ở khung app chứ không ở Trang chủ,
+  /// vì PageView hủy các tab không hiện: đang ở tab khác vẫn phải nhận được SOS.
+  /// _pushedAlertId được gán trước addPostFrameCallback để các lần build liên tiếp
+  /// không mở trùng một cảnh báo.
+  void _maybeShowActiveAlert(AppState state, AlertModel? activeAlert) {
+    if (activeAlert == null || _pushedAlertId == activeAlert.id) return;
+    _pushedAlertId = activeAlert.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/alert-detail'),
+          builder: (_) => AlertDetailScreen(alert: activeAlert),
+        ),
+      );
+      if (!mounted) return;
+      // SOS khác có thể đã mở chồng lên: chỉ quên đúng cảnh báo vừa đóng.
+      if (_pushedAlertId == activeAlert.id) _pushedAlertId = null;
+      // Đóng màn hình khẩn cấp chỉ tính là đã đọc, không tự xác nhận xử lý.
+      state.dismissAlert(activeAlert.id);
+    });
+  }
+
   void _onNavTap(int index) => AppState().setNavIndex(index);
 
   @override
@@ -79,6 +106,7 @@ class _MainShellState extends State<MainShell> {
     return AnimatedBuilder(
       animation: state,
       builder: (context, child) {
+        _maybeShowActiveAlert(state, state.activeAlert);
         // Đảm bảo index hiện tại không vượt quá số tab
         int currentIndex = state.currentNavIndex;
         if (currentIndex >= _tabCount) {

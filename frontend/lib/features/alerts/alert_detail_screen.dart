@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:latlong2/latlong.dart';
 import '../../core/models/alert_model.dart';
 import '../../core/models/elderly_model.dart';
 import '../../core/models/facility_model.dart';
@@ -13,6 +12,7 @@ import '../map/map_view_screen.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_colors.dart';
 import '../../ui/common/app_icon.dart';
+import '../map/utils/facility_origin.dart';
 import 'widgets/nearby_facility_card.dart';
 import 'widgets/alert_header_bar.dart';
 import 'widgets/alert_summary_box.dart';
@@ -38,8 +38,22 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
   String? _facilitiesError;
   int _facilityRadius = 3000;
 
-  bool get _hasLocation =>
-      !(widget.alert.latitude == 0 && widget.alert.longitude == 0);
+  late FacilityOrigin _origin;
+
+  FacilityOrigin _resolveOrigin() => FacilityOrigin.of(
+    widget.alert,
+    AppState().relatives
+        .where((e) => e.id == widget.alert.elderlyId)
+        .firstOrNull,
+  );
+
+  /// SOS không kèm GPS: khi có nguồn vị trí tốt hơn (người thân vừa tải xong,
+  /// thiết bị vừa bắt được GPS) thì tìm lại. Chỉ xét khi đổi nguồn, để tọa độ
+  /// nhích mỗi 5 giây không làm danh sách tải lại liên tục.
+  void _onStateChanged() {
+    if (!mounted || widget.alert.hasLocation) return;
+    if (_resolveOrigin().source != _origin.source) _loadFacilities();
+  }
 
   @override
   void initState() {
@@ -49,7 +63,9 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
       vsync: this,
       duration: const Duration(milliseconds: 700),
     )..repeat(reverse: true);
-    if (_hasLocation) _loadFacilities();
+    _origin = _resolveOrigin();
+    _loadFacilities();
+    AppState().addListener(_onStateChanged);
   }
 
   @override
@@ -63,44 +79,49 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
 
   /// Tải cơ sở y tế gần vị trí sự cố để hiện trong thẻ gợi ý và trên bản đồ
   /// xem trước. Bán kính 3 km, tự mở rộng 5 km nếu chưa có kết quả.
+  /// SOS không có GPS thì tìm quanh điểm thay thế, xem [FacilityOrigin].
   Future<void> _loadFacilities() async {
-    if (!_hasLocation) return;
+    final origin = _resolveOrigin();
+    final point = origin.point;
     setState(() {
-      _loadingFacilities = true;
+      _origin = origin;
+      _loadingFacilities = point != null;
       _facilitiesError = null;
       _facilities = const [];
     });
+    if (point == null) return;
     var radius = 3000;
     try {
       var items = await FacilitiesApiService.instance.nearby(
-        latitude: widget.alert.latitude,
-        longitude: widget.alert.longitude,
+        latitude: point.latitude,
+        longitude: point.longitude,
         radius: radius,
         limit: 20,
       );
       if (items.isEmpty) {
         radius = 5000;
         items = await FacilitiesApiService.instance.nearby(
-          latitude: widget.alert.latitude,
-          longitude: widget.alert.longitude,
+          latitude: point.latitude,
+          longitude: point.longitude,
           radius: radius,
           limit: 20,
         );
       }
-      if (!mounted) return;
+      // Bỏ kết quả cũ nếu trong lúc chờ đã chuyển sang nguồn vị trí khác.
+      if (!mounted || _origin != origin) return;
       setState(() {
         _facilities = items;
         _facilityRadius = radius;
         _loadingFacilities = false;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || _origin != origin) return;
       setState(() {
         _facilitiesError = e.message;
         _loadingFacilities = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _origin != origin) return;
       setState(() {
         _facilitiesError = Localization.translate('mapFacilityError');
         _loadingFacilities = false;
@@ -118,6 +139,7 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
 
   @override
   void dispose() {
+    AppState().removeListener(_onStateChanged);
     _blinkController.dispose();
     super.dispose();
   }
@@ -234,29 +256,24 @@ class _AlertDetailScreenState extends State<AlertDetailScreen>
                         MapPreviewCard(
                           elderly: relative,
                           incident:
-                              (widget.alert.latitude == 0 &&
-                                  widget.alert.longitude == 0)
-                              ? null
-                              : LatLng(
-                                  widget.alert.latitude,
-                                  widget.alert.longitude,
-                                ),
+                              _origin.source == FacilityOriginSource.incident
+                              ? _origin.point
+                              : null,
                           incidentTime: widget.alert.time,
                           height: 260,
                           facilities: _facilities.take(5).toList(),
                           onOpen: () => _openMap(context, relative),
                         ),
-                        if (_hasLocation) ...[
-                          const SizedBox(height: 20),
-                          NearbyFacilityCard(
-                            facilities: _facilities,
-                            loading: _loadingFacilities,
-                            error: _facilitiesError,
-                            radiusMeters: _facilityRadius,
-                            onRetry: _loadFacilities,
-                            onOpenMap: () => _openMap(context, relative),
-                          ),
-                        ],
+                        const SizedBox(height: 20),
+                        NearbyFacilityCard(
+                          origin: _origin,
+                          facilities: _facilities,
+                          loading: _loadingFacilities,
+                          error: _facilitiesError,
+                          radiusMeters: _facilityRadius,
+                          onRetry: _loadFacilities,
+                          onOpenMap: () => _openMap(context, relative),
+                        ),
                         const SizedBox(height: 20),
 
                         // Thao tác khẩn cấp

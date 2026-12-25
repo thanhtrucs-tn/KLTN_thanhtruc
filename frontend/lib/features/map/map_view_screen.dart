@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:latlong2/latlong.dart';
+import 'utils/facility_origin.dart';
 import 'utils/map_format.dart';
 import 'widgets/sos_map.dart';
 import '../../core/models/alert_model.dart';
@@ -50,14 +51,38 @@ class _MapViewScreenState extends State<MapViewScreen> {
   String _facilityFilter = 'all';
   String? _selectedFacilityId;
 
-  bool get _sos =>
-      widget.alert != null &&
-      !(widget.alert!.latitude == 0 && widget.alert!.longitude == 0);
+  /// Mở từ một cảnh báo (kể cả khi cảnh báo không kèm GPS).
+  bool get _sos => widget.alert != null;
+
+  FacilityOrigin? _origin;
+
+  FacilityOrigin? _resolveOrigin() => _sos
+      ? FacilityOrigin.of(
+          widget.alert!,
+          AppState().relatives.firstWhere(
+            (r) => r.id == widget.elderly.id,
+            orElse: () => widget.elderly,
+          ),
+        )
+      : null;
+
+  /// SOS không kèm GPS: tìm lại khi có nguồn vị trí tốt hơn.
+  void _onStateChanged() {
+    if (!mounted || !_sos || widget.alert!.hasLocation) return;
+    if (_resolveOrigin()!.source != _origin?.source) _loadFacilities();
+  }
 
   @override
   void initState() {
     super.initState();
     _loadFacilities();
+    AppState().addListener(_onStateChanged);
+  }
+
+  @override
+  void dispose() {
+    AppState().removeListener(_onStateChanged);
+    super.dispose();
   }
 
   @override
@@ -77,8 +102,12 @@ class _MapViewScreenState extends State<MapViewScreen> {
 
   /// Tải cơ sở y tế quanh vị trí sự cố. Nếu bán kính 3 km không có kết quả,
   /// tự mở rộng lên 5 km và báo bán kính thực tế trên UI.
+  /// SOS không có GPS thì tìm quanh điểm thay thế, xem [FacilityOrigin].
   Future<void> _loadFacilities() async {
-    if (!_sos) {
+    final origin = _resolveOrigin();
+    _origin = origin;
+    final point = origin?.point;
+    if (point == null) {
       if (_facilities.isNotEmpty ||
           _loadingFacilities ||
           _facilitiesError != null) {
@@ -99,25 +128,25 @@ class _MapViewScreenState extends State<MapViewScreen> {
       _selectedFacilityId = null;
     });
 
-    final alert = widget.alert!;
     var radius = 3000;
     try {
       var items = await FacilitiesApiService.instance.nearby(
-        latitude: alert.latitude,
-        longitude: alert.longitude,
+        latitude: point.latitude,
+        longitude: point.longitude,
         radius: radius,
         limit: 20,
       );
       if (items.isEmpty) {
         radius = 5000;
         items = await FacilitiesApiService.instance.nearby(
-          latitude: alert.latitude,
-          longitude: alert.longitude,
+          latitude: point.latitude,
+          longitude: point.longitude,
           radius: radius,
           limit: 20,
         );
       }
-      if (!mounted) return;
+      // Bỏ kết quả cũ nếu trong lúc chờ đã chuyển sang nguồn vị trí khác.
+      if (!mounted || _origin != origin) return;
       setState(() {
         _facilities = items;
         _facilityRadius = radius;
@@ -125,13 +154,13 @@ class _MapViewScreenState extends State<MapViewScreen> {
         _selectedFacilityId = items.isNotEmpty ? items.first.id : null;
       });
     } on ApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || _origin != origin) return;
       setState(() {
         _facilitiesError = e.message;
         _loadingFacilities = false;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _origin != origin) return;
       setState(() {
         _facilitiesError = MapFormat.tr('mapFacilityError');
         _loadingFacilities = false;
@@ -176,7 +205,7 @@ class _MapViewScreenState extends State<MapViewScreen> {
           (r) => r.id == widget.elderly.id,
           orElse: () => widget.elderly,
         );
-        final incident = _sos
+        final incident = _sos && widget.alert!.hasLocation
             ? LatLng(widget.alert!.latitude, widget.alert!.longitude)
             : null;
         final topPad = MediaQuery.of(context).padding.top;
@@ -207,7 +236,8 @@ class _MapViewScreenState extends State<MapViewScreen> {
                       id: MapSheetSlot.sheet,
                       child: MapInfoSheet(
                         elderly: e,
-                        alert: _sos ? widget.alert : null,
+                        alert: widget.alert,
+                        facilityOrigin: _origin,
                         facilities: facilities,
                         facilitiesTotalCount: _facilities.length,
                         facilitiesLoading: _loadingFacilities,

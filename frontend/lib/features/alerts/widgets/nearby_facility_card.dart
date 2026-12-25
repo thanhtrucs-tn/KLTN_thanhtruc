@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/models/facility_model.dart';
+import '../../map/utils/facility_origin.dart';
 import '../../map/utils/map_format.dart';
 import '../../../theme/app_icons.dart';
 import '../../../theme/app_colors.dart';
@@ -7,6 +8,7 @@ import '../../../ui/common/app_icon.dart';
 
 /// Thẻ gợi ý cơ sở y tế gần nhất, hiển thị ngay dưới bản đồ sự cố.
 class NearbyFacilityCard extends StatelessWidget {
+  final FacilityOrigin origin;
   final List<FacilityModel> facilities;
   final bool loading;
   final String? error;
@@ -16,6 +18,7 @@ class NearbyFacilityCard extends StatelessWidget {
 
   const NearbyFacilityCard({
     super.key,
+    required this.origin,
     required this.facilities,
     required this.loading,
     required this.error,
@@ -74,7 +77,7 @@ class NearbyFacilityCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      MapFormat.tr('mapFacilitiesSubtitle'),
+                      MapFormat.tr(origin.subtitleKey),
                       style: const TextStyle(
                         fontSize: 10.5,
                         color: AppColors.ink500,
@@ -83,29 +86,39 @@ class NearbyFacilityCard extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primarySoft,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                child: Text(
-                  MapFormat.tr('mapFacilitiesCount', {
-                    'n': '${facilities.length}',
-                    'r': '$radiusKm',
-                  }),
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primaryDeep,
+              if (origin.point != null) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySoft,
+                    borderRadius: BorderRadius.circular(7),
+                  ),
+                  child: Text(
+                    MapFormat.tr('mapFacilitiesCount', {
+                      'n': '${facilities.length}',
+                      'r': '$radiusKm',
+                    }),
+                    style: const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryDeep,
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
-          if (loading)
+          if (origin.point == null)
+            Text(
+              MapFormat.tr('mapFacilityNoOrigin'),
+              style: const TextStyle(fontSize: 13, color: AppColors.ink700),
+            )
+          else if (loading)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 10),
               child: Row(

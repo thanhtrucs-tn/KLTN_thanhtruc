@@ -139,3 +139,46 @@ test('findNearby: không có cơ sở nào → mảng rỗng', async () => {
   mockFetch(async () => ({ ok: true, json: async () => ({ elements: [] }) }));
   assert.deepStrictEqual(await facilityService.findNearby(ORIGIN), []);
 });
+
+// Một phần tử OSM giả nằm cách gốc "north" độ về phía bắc
+function place(id, name, north, tags = {}) {
+  return {
+    type: 'node', id, lat: ORIGIN.lat + north, lon: ORIGIN.lng,
+    tags: { amenity: 'clinic', healthcare: 'clinic', name, ...tags },
+  };
+}
+
+test('buildQuery: không giới hạn số phần tử, vì Overpass cắt theo id chứ không theo khoảng cách', () => {
+  assert.match(facilityService.buildQuery(10.8, 106.7, 5000), /out center tags;$/);
+});
+
+test('findNearby: nơi gần nhất nằm cuối danh sách dài vẫn đứng đầu', async () => {
+  const elements = Array.from({ length: 150 }, (_, i) => place(i + 1, `Phòng khám ${i + 1}`, 0.02));
+  elements.push(place(999, 'Trạm Y tế gần nhất', 0.001));
+  mockFetch(async () => ({ ok: true, json: async () => ({ elements }) }));
+  const items = await facilityService.findNearby(ORIGIN);
+  assert.strictEqual(items[0].name, 'Trạm Y tế gần nhất');
+  assert.strictEqual(items.length, 20);
+});
+
+test('normalize: bỏ tiệm kính, nha khoa, thẩm mỹ, spa; giữ cơ sở khám chữa bệnh', () => {
+  const bo = [
+    place(1, 'Hiếu Tâm Eye Wear Store', 0.001),
+    place(2, 'Mắt Kính Sài Gòn', 0.001),
+    place(3, 'Nha Khoa SingDent', 0.001, { amenity: 'hospital', healthcare: 'hospital' }),
+    place(4, 'Bệnh Viện Thẩm Mỹ Siam Thailand', 0.001, { amenity: 'hospital' }),
+    place(5, 'Aura Clinic', 0.001, { 'healthcare:speciality': 'dermatology' }),
+    place(6, 'Mercy', 0.001, { healthcare: 'optometrist' }),
+    place(7, 'Sen Spa', 0.001),
+  ];
+  const giu = [
+    place(11, 'Bệnh viện Mắt', 0.002, { amenity: 'hospital' }),
+    place(12, 'Bệnh viện Răng Hàm Mặt', 0.003, { amenity: 'hospital' }),
+    place(13, 'Bệnh viện Đa khoa Tân Định', 0.004, { 'healthcare:speciality': 'general;dentistry;dermatology' }),
+    place(14, 'Trạm Y tế phường 7', 0.005),
+    // Ghi rõ có cấp cứu thì luôn giữ
+    place(15, 'Nha khoa có cấp cứu', 0.006, { emergency: 'yes' }),
+  ];
+  const names = facilityService.normalize([...bo, ...giu], ORIGIN.lat, ORIGIN.lng).map((i) => i.name);
+  assert.deepStrictEqual(names, giu.map((e) => e.tags.name));
+});
